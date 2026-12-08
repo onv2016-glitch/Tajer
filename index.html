@@ -136,7 +136,8 @@ const ICP={
  log:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
  set:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
  home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
- search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'};
+ search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+ user:'<circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/>'};
 const IC=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICP[k]}</svg>`;
 const SC=[
  {id:'stk',t:'المخزون',ic:'stk',c:'o',subs:[['sti','فاتورة مخزون'],['stk','المخزون المتوفر'],['sdy','الفاتورة اليومية'],['sld','الدفعات المباعة'],['dmg','التالف']]},
@@ -150,11 +151,11 @@ const SC=[
  {id:'set',t:'الأصناف والإعدادات',ic:'set',c:'k',subs:[['set','الأصناف والصلاحية'],['sct','العملاء والموردين'],['sme','بياناتي والمظهر'],['sbk','النسخ الاحتياطي']]}
 ];
 const SEC_OF={inv:'inv',ilog:'inv',shp:'acc',off:'acc',sti:'stk',sdy:'stk',stk:'stk',sld:'stk',dmg:'stk',sls:'inv',vch:'vch',vs:'vch',vq:'vch',jrn:'vch',cus:'vch',box:'box',bnk:'box',bex:'box',rep:'rep',rmv:'rep',rpn:'rep',rall:'rep',log:'log',ob:'ob',set:'set',sct:'set',sme:'set',sbk:'set',sus:'set'};
-let LSUB={},PV=[];const VER='2026-12-08 · 67';
+let LSUB={},PV=[];const VER='2026-12-08 · 67b';
 let NVS=[],PBK=0,LEAVING=0;
 function go(t,nopush){if(!syCan(t)){toast('غير متاح لحسابك');return}const t0=tab,sm=t0!=t&&SEC_OF[t0]&&SEC_OF[t0]==SEC_OF[t];if(t!=tab&&!nopush&&!PBK&&!sm){NVS.push(tab);if(NVS.length>30)NVS.shift()}if(t!=tab){po=0;QS='';vp='';DQ='';DP='all';DYD=''}tab=t;sel=null;if(t=='rpn'&&pt!='month'){pt='month';po=0}if(t!='inv')LI=null;if(t!='sti')LS=null;const c=SEC_OF[t];if(c)LSUB[c]=t;render();try{if(!nopush){if(sm)history.replaceState({t},'');else history.pushState({t},'')}window.scrollTo(0,0)}catch(e){}}
 try{window.addEventListener('popstate',e=>{const t=e.state&&e.state.t||'home';if(LEAVING){LEAVING=0;go(t,1);return}if(t!=tab&&dirtyForm()){try{history.pushState({t:tab},'')}catch(x){}leaveAsk(()=>{LEAVING=1;history.back()});return}go(t,1)});history.replaceState({t:'home'},'')}catch(e){}
-function hdr(sc){const h=tab=='home';return`<div class="hb">${h?'<span class="hsp"></span>':`<button class="hbtn" onclick="goU('home')" aria-label="الرئيسية">${IC('home')}</button>`}<div class="ht">${h?'التاجر الحر':sc?sc.t:tab=='fnd'?'البحث':''}</div>${tab=='fnd'?'<span class="hsp"></span>':`<button class="hbtn" onclick="goU('fnd')" aria-label="بحث">${IC('search')}</button>`}</div>`}
+function hdr(sc){const h=tab=='home',u=SY.on?`<button class="hbtn" onclick="syMenu()" aria-label="حسابي">${IC('user')}</button>`:'',st=`<button class="hbtn" onclick="goU(syCan('set')?'set':'sme')" aria-label="الإعدادات">${IC('set')}</button>`;return`<div class="hb">${h?'':`<button class="hbtn" onclick="goU('home')" aria-label="الرئيسية">${IC('home')}</button>`}${u}<div class="ht">${h?'التاجر الحر':sc?sc.t:tab=='fnd'?'البحث':''}</div>${st}${tab=='fnd'?'':`<button class="hbtn" onclick="goU('fnd')" aria-label="بحث">${IC('search')}</button>`}</div>`}
 function homeStats(){const td=iso(new Date()),act=S.sales.filter(r=>!r.x),sh=[...new Set(act.map(r=>r.shop).concat(obN('shop')))].filter(Boolean),of=[...new Set(act.filter(r=>!r.src).map(r=>r.off).concat(S.stock.filter(b=>!b.x).map(b=>b.off)).concat(obN('off')))].filter(Boolean),
  exp=S.stock.filter(b=>!b.x&&remB(b)>0.0001).filter(b=>{const l=lifeOf(b.item);return l&&l*864e5-(Date.now()-b.t)<=l*864e5/7}).length;
  return{today:act.filter(r=>r.d==td).reduce((a,r)=>a+r.q*r.s,0),sh:sh.reduce((a,n)=>a+acc('shop',n,'0','9').rem,0),of:of.reduce((a,n)=>a+acc('off',n,'0','9').rem,0),exp}}
@@ -1325,6 +1326,7 @@ async function syOut2(){try{if(SS)await fetch(SBC.url+'/auth/v1/logout',{method:
  const own=SY.role=='owner';SS=null;SY.on=false;try{localStorage.removeItem(SKEY);localStorage.removeItem(MKEY);localStorage.removeItem(BKEY);if(!own){localStorage.removeItem(K);localStorage.removeItem(REVK)}}catch(e){}
  if(!own){try{await IDB.put('')}catch(e){}}location.reload()}
 
+function syMenu(){mBox(`<b>👤 ${esc(SY.name||SY.email)}</b><div class="mut" style="margin:6px 0;line-height:1.9">${RN[SY.role]||''}<br><span dir="ltr">${esc(SY.email||'')}</span><br><span id="sybar2">${SY.off?'<b class="neg">بدون اتصال</b>':'<span class="pos">متصل ✓</span>'}</span>${SY.role=='accountant'?'<br>حسابك للعرض فقط':''}</div>${SY.role=='owner'?'<button class="alt" style="width:100%;margin-bottom:8px" onclick="$(\'m\').style.display=\'none\';goU(\'sus\')">المستخدمون</button>':''}<button class="alt" style="width:100%;margin-bottom:8px" onclick="$('m').style.display='none';syOut()">تسجيل الخروج</button><button style="width:100%" onclick="$('m').style.display='none'">إغلاق</button>`)}
 /* ---------- شاشة المستخدمين (للمالك) ---------- */
 function vUsers(){if(SY.role!='owner')return'<h1>المستخدمون</h1><div class="card">للمالك فقط</div>';setTimeout(syUsersLoad,0);
  return`<h1>المستخدمون</h1><div class="card"><b>إضافة مستخدم</b><small class="mut" style="display:block;margin:4px 0">يُنشئ المستخدم حسابه أولاً من شاشة «حساب جديد» ثم تضيفه هنا بنفس الإيميل.</small>
