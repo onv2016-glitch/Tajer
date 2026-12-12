@@ -38,16 +38,18 @@ def rest(p,path,b,m='POST'):
 def cfmok(p):
     if vis(p,'#cf'):p.click('#cfy');p.wait_for_timeout(300)
     if vis(p,'#m') and p.evaluate("!!document.getElementById('ok')"):p.evaluate("document.getElementById('ok').click()");p.wait_for_timeout(300)
-def mkord(p,shop,lines,d=None,note=''):
+def mkord(p,shop,lines,d=None,note='',add=False):
     p.evaluate("OD.ed=null;go('ord')");p.wait_for_timeout(300);p.click('#od_new');p.wait_for_timeout(200)
     p.fill('#of_s',shop)
     if d:p.fill('#of_d',d);p.evaluate(f"OD.ed.d='{d}'")
-    for i,(it,q,u,pr) in enumerate(lines):
-        if i>0:p.click("#of button:has-text('＋ صنف')");p.wait_for_timeout(100)
-        p.fill(f'#of_i{i}',it);p.fill(f'#of_q{i}',str(q));p.fill(f'#of_u{i}',u)
-        if pr:p.fill(f'#of_p{i}',str(pr))
+    # v72: الطلب صنف+عدد فقط (الوحدة والسعر في الصفوف القديمة للاختبار تُهمل)، وسؤال «عميل جديد» عند الحفظ
+    for i,ln in enumerate(lines):
+        it,q=ln[0],ln[1]
+        if i>0:p.click('#of_add');p.wait_for_timeout(100)
+        p.fill(f'#of_i{i}',it);p.fill(f'#of_q{i}',str(q))
     if note:p.fill('#of_n',note)
     p.click('#of_b');p.wait_for_timeout(400)
+    if vis(p,'#onc_y'):p.click('#onc_y' if add else '#onc_n');p.wait_for_timeout(400)
 def push(p,ms=2500):p.evaluate("syPush()");p.wait_for_timeout(ms)
 UID=lambda em:sql(f"select id from auth.users where email='{em}'")
 SHOT=os.environ.get('SHOTS','/tmp')
@@ -71,7 +73,7 @@ with sync_playwright() as pw:
     ck('زر الأعلى = ترس الإعدادات (ليس أيقونة المنزلقات)','M19.4 15' in hd and 'M4 7h9' not in hd)
     hm=O.inner_text('#app')
     ck('بطاقة «الأصناف» بدل «الأصناف والإعدادات»','الأصناف' in hm and 'الأصناف والإعدادات' not in hm)
-    ck('أيقونة «الأصناف» وسم، والمخزون يحتفظ بأيقونته',O.evaluate("SC.find(s=>s.id=='set').ic")=='tag' and O.evaluate("SC.find(s=>s.id=='stk').ic")!='tag')
+    ck('أيقونة «الأصناف» وسم، والمخزون يحتفظ بأيقونته',O.evaluate("SC.find(s=>s.id=='itm').ic")=='tag' and O.evaluate("SC.find(s=>s.id=='stk').ic")!='tag')
     ck('أيقونة «الطلبات» في الرئيسية',O.evaluate("[...document.querySelectorAll('.hg .tl')].some(b=>b.innerText.includes('الطلبات'))"))
     ck('المالك يرى بطاقة «دفعات قاربت الانتهاء»','دفعات قاربت الانتهاء' in hm)
     O.screenshot(path=f'{SHOT}/t71_home_owner.png',full_page=True)
@@ -98,8 +100,8 @@ with sync_playwright() as pw:
     ck('شاشة الطلبات: التاريخ الافتراضي غداً',O.input_value('#od_d')==TOM)
     mkord(O,'مطعم الريم',[('طماطم',200,'فلين',0),('خيار',100,'كرتون',15),('بصل',300,'كيلو',0)],note='قبل الفجر')
     o1=O.evaluate("S.ord.find(o=>o.shop=='مطعم الريم')")
-    ck('حفظ طلب بثلاثة أصناف (كمية ووحدة وسعر اختياري)',o1 and o1['d']==TOM and o1['st']=='n' and [l['item'] for l in o1['L']]==['طماطم','خيار','بصل'] and o1['L'][1].get('p')==15 and 'p' not in o1['L'][0],o1)
-    ck('اسم العميل الجديد لا يُضاف لقائمة العملاء تلقائياً',not O.evaluate("S.shops.includes('مطعم الريم')"))
+    ck('حفظ طلب بثلاثة أصناف (الصنف والعدد فقط — v72)',o1 and o1['d']==TOM and o1['st']=='n' and [(l['item'],l['q']) for l in o1['L']]==[('طماطم',200),('خيار',100),('بصل',300)] and all(set(l)=={'item','q'} for l in o1['L']),o1)
+    ck('اسم العميل الجديد لا يُضاف لقائمة العملاء عند «لا»',not O.evaluate("S.shops.includes('مطعم الريم')"))
     ck('العميل من القائمة متاح في النموذج (datalist)',O.evaluate("(()=>{S.shops.push('محل الأمانة');save();ordNew();const r=[...document.querySelectorAll('#of_shops option')].some(o=>o.value=='محل الأمانة');OD.ed=null;render();return r})()"))
     O.wait_for_timeout(2500)
     ck('الطلب وصل للخادم (جدول orders)',sql(f"select count(*) from orders where org_id='{ORG}' and rec->>'shop'='مطعم الريم'")=='1')
@@ -113,11 +115,11 @@ with sync_playwright() as pw:
     # ================= 5) جدول الإجمالي =================
     ck('بعد الحفظ تنتقل الشاشة لتاريخ الطلب المحفوظ',O.evaluate("OD.d")==TD)
     O.evaluate("OD.d=ordTom();go('ordt')");O.wait_for_timeout(300)
-    T=O.evaluate("ordTot(OD.d)");tm={(g['item'],g['u']):(g['q'],len(g['c'])) for g in T}
-    ck('الإجمالي: 3 عملاء × 100 كرتون خيار = 300',tm.get(('خيار','كرتون'))==(300,3),tm)
-    ck('الإجمالي: كل وحدة سطر مستقل (خيار كيلو منفصل)',tm.get(('خيار','كيلو'))==(20,1) and tm.get(('طماطم','فلين'))==(250,2) and tm.get(('بصل','كيلو'))==(300,1),tm)
+    T=O.evaluate("ordTot(OD.d)");tm={g['item']:(g['q'],len(g['c'])) for g in T}
+    ck('الإجمالي لكل صنف على كل العملاء: خيار 100+100+120 = 320 من 3 عملاء',tm.get('خيار')==(320,3),tm)
+    ck('الإجمالي: بقية الأصناف (بلا وحدات — v72)',tm.get('طماطم')==(250,2) and tm.get('بصل')==(300,1) and len(tm)==3,tm)
     ck('الإجمالي لليوم المختار فقط (طلب اليوم لا يدخل في الغد)',not any(q==999 for q,_ in tm.values()))
-    tt=O.inner_text('#ord_tot');ck('جدول الإجمالي يعرض الصنف والإجمالي بالوحدة وعدد العملاء','الصنف' in tt and 'العملاء' in tt and '300 كرتون' in tt,tt[:300])
+    tt=O.inner_text('#ord_tot');ck('جدول الإجمالي يعرض الصنف والعدد وعدد العملاء بلا وحدة','الصنف' in tt and 'العملاء' in tt and '320' in tt and 'كرتون' not in tt,tt[:300])
     ck('الجدول مرتب أبجدياً',O.evaluate("(a=>a.every((x,i)=>!i||a[i-1].item.localeCompare(x.item,'ar')<=0))(ordTot(OD.d))"))
     O.screenshot(path=f'{SHOT}/t71_totals.png',full_page=True)
     O.evaluate("OD.d=iso(new Date());render()");O.wait_for_timeout(200)
@@ -180,7 +182,7 @@ with sync_playwright() as pw:
     D.evaluate("svReset();svPersist()")
     mkord(D,'مطعم السعر',[('طماطم',10,'فلين',12)]);idP=D.evaluate("S.ord.find(o=>o.shop=='مطعم السعر').id")
     D.evaluate(f"ordInv({idP})");D.wait_for_timeout(500);cfmok(D);sv=D.evaluate("SV")
-    ck('سعر الطلب ينتقل لسعر البيع في الفاتورة',[(l['item'],l['q'],l['s']) for l in sv['L']]==[('طماطم',10,12)] and not vis(D,'#oi_w'),sv['L'])
+    ck('التحويل ينقل الصنف والعدد فقط، والسعر بمنطق الفاتورة (v72)',[(l['item'],l['q'],l['s']) for l in sv['L']]==[('طماطم',10,None)] and not vis(D,'#oi_w'),sv['L'])
     D.evaluate("document.getElementById('m').style.display='none';svReset();svPersist()")
     # ================= 9) المحاسب: قراءة فقط =================
     C.evaluate("syPull()");C.wait_for_timeout(2500);C.evaluate("go('ord')");C.wait_for_timeout(300);tc=C.inner_text('#app')
