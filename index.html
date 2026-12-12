@@ -154,17 +154,18 @@ const SC=[
  {id:'set',t:'الأصناف والإعدادات',ic:'set',c:'k',subs:[['set','الأصناف والصلاحية'],['sct','العملاء والموردين'],['sme','بياناتي والمظهر'],['sbk','النسخ الاحتياطي']]}
 ];
 const SEC_OF={inv:'inv',ilog:'inv',shp:'acc',off:'acc',sti:'stk',sdy:'stk',stk:'stk',sld:'stk',dmg:'stk',sls:'inv',vch:'vch',vs:'vch',vq:'vch',jrn:'vch',cus:'vch',box:'box',bnk:'box',bex:'box',rep:'rep',rmv:'rep',rpn:'rep',rall:'rep',log:'log',ob:'ob',set:'set',sct:'set',sme:'set',sbk:'set',sus:'set',aud:'log',ssub:'set',plt:'set'};
-let LSUB={},PV=[];const VER='2026-12-12 · 69';
+let LSUB={},PV=[];const VER='2026-12-12 · 70';
 const CPR='<div class="cpr"><div>التاجر الحر • تطوير <a href="https://wa.me/966508436562" target="_blank" rel="noopener">عين للبرمجيات</a></div><div>© 2026 عين للبرمجيات — جميع الحقوق محفوظة</div></div>';
 let NVS=[],PBK=0,LEAVING=0;
 function go(t,nopush){if(!syCan(t)){toast('غير متاح لحسابك');return}const t0=tab,sm=t0!=t&&SEC_OF[t0]&&SEC_OF[t0]==SEC_OF[t];if(t!=tab&&!nopush&&!PBK&&!sm){NVS.push(tab);if(NVS.length>30)NVS.shift()}if(t!=tab){po=0;QS='';vp='';DQ='';DP='all';DYD=''}tab=t;sel=null;if(t=='rpn'&&pt!='month'){pt='month';po=0}if(t!='inv')LI=null;if(t!='sti')LS=null;const c=SEC_OF[t];if(c)LSUB[c]=t;render();try{if(!nopush){if(sm)history.replaceState({t},'');else history.pushState({t},'')}window.scrollTo(0,0)}catch(e){}}
 try{window.addEventListener('popstate',e=>{const t=e.state&&e.state.t||'home';if(LEAVING){LEAVING=0;go(t,1);return}if(t!=tab&&dirtyForm()){try{history.pushState({t:tab},'')}catch(x){}leaveAsk(()=>{LEAVING=1;history.back()});return}go(t,1)});history.replaceState({t:'home'},'')}catch(e){}
-function hdr(sc){const h=tab=='home',u=SY.on?`<button class="hbtn" onclick="syMenu()" aria-label="حسابي">${IC('user')}</button>`:'',st=`<button class="hbtn" onclick="goU(syCan('set')?'set':'sme')" aria-label="الإعدادات">${IC('set')}</button>`;return`<div class="hb">${h?'':`<button class="hbtn" onclick="goU('home')" aria-label="الرئيسية">${IC('home')}</button>`}${u}<div class="ht">${h?'التاجر الحر':sc?sc.t:tab=='fnd'?'البحث':''}</div>${st}${tab=='fnd'?'':`<button class="hbtn" onclick="goU('fnd')" aria-label="بحث">${IC('search')}</button>`}</div>`}
-function homeStats(){const td=iso(new Date()),act=S.sales.filter(r=>!r.x),sh=[...new Set(act.map(r=>r.shop).concat(obN('shop')))].filter(Boolean),of=[...new Set(act.filter(r=>!r.src).map(r=>r.off).concat(S.stock.filter(b=>!b.x).map(b=>b.off)).concat(obN('off')))].filter(Boolean),
- exp=S.stock.filter(b=>!b.x&&remB(b)>0.0001).filter(b=>{const l=lifeOf(b.item);return l&&l*864e5-(Date.now()-b.t)<=l*864e5/7}).length;
+function hdr(sc){const h=tab=='home',u=SY.on?`<button class="hbtn" onclick="syMenu()" aria-label="حسابي">${IC('user')}</button>`:'',st=`<button class="hbtn" onclick="goU(syCan('set')?'set':'sme')" aria-label="الإعدادات">${IC('set')}</button>`;return`<div class="hb">${h?'':`<button class="hbtn" onclick="goU('home')" aria-label="الرئيسية">${IC('home')}</button>`}${u}<div class="ht">${h?'التاجر الحر':sc?sc.t:tab=='fnd'?'البحث':''}</div>${st}${tab=='fnd'||!syCan('fnd')?'':`<button class="hbtn" onclick="goU('fnd')" aria-label="بحث">${IC('search')}</button>`}</div>`}
+const homeExp=()=>S.stock.filter(b=>!b.x&&remB(b)>0.0001).filter(b=>{const l=lifeOf(b.item);return l&&l*864e5-(Date.now()-b.t)<=l*864e5/7}).length;
+function homeStats(){if(noBal())return{exp:homeExp()};const td=iso(new Date()),act=S.sales.filter(r=>!r.x),sh=[...new Set(act.map(r=>r.shop).concat(obN('shop')))].filter(Boolean),of=[...new Set(act.filter(r=>!r.src).map(r=>r.off).concat(S.stock.filter(b=>!b.x).map(b=>b.off)).concat(obN('off')))].filter(Boolean),
+ exp=homeExp();
  return{today:act.filter(r=>r.d==td).reduce((a,r)=>a+r.q*r.s,0),sh:sh.reduce((a,n)=>a+acc('shop',n,'0','9').rem,0),of:of.reduce((a,n)=>a+acc('off',n,'0','9').rem,0),exp}}
 function vHome(){const st=homeStats(),tl=sc=>`<button class="tl c-${sc.c}${sc.soon?' soon':''}" onclick="${sc.soon?"toast('يُضاف في التحديث القادم')":`go('${LSUB[sc.id]||sc.subs[0][0]}')`}"><span class="ic">${IC(sc.ic)}</span><span>${sc.t}</span>${sc.soon?'<small class="mut">قريباً</small>':''}</button>`;
- return subBanner()+bkWarn()+pendCard()+`<button class="alt srch" onclick="go('fnd')">🔍 ابحث برقم فاتورة أو سند أو اسم أو مبلغ...</button><div class="sm4"><div class="st"><small>مبيعات اليوم</small><b>${M(st.today)}</b></div><div class="st" onclick="go('shp')"><small>المتبقي لك عند العملاء</small><b class="${st.sh>0.005?'pos':''}">${M(st.sh)}</b></div><div class="st" onclick="go('off')"><small>المتبقي عليك للموردين</small><b class="${st.of>0.005?'neg':''}">${M(st.of)}</b></div><div class="st" onclick="go('stk')"><small>دفعات قاربت الانتهاء</small><b class="${st.exp?'neg':''}">${st.exp}</b></div></div><div class="hg">${SC.map(tl).join('')}</div>${syRoleBar()}${CPR}<small class="mut" style="display:block;text-align:center;margin:0 0 6px">الإصدار ${VER}</small>`}
+ const nb=noBal();return subBanner()+bkWarn()+pendCard()+(nb?'':`<button class="alt srch" onclick="go('fnd')">🔍 ابحث برقم فاتورة أو سند أو اسم أو مبلغ...</button>`)+`<div class="sm4">${nb?'':`<div class="st"><small>مبيعات اليوم</small><b>${M(st.today)}</b></div><div class="st" onclick="go('shp')"><small>المتبقي لك عند العملاء</small><b class="${st.sh>0.005?'pos':''}">${M(st.sh)}</b></div><div class="st" onclick="go('off')"><small>المتبقي عليك للموردين</small><b class="${st.of>0.005?'neg':''}">${M(st.of)}</b></div>`}<div class="st" onclick="go('stk')"><small>دفعات قاربت الانتهاء</small><b class="${st.exp?'neg':''}">${st.exp}</b></div></div><div class="hg">${SC.map(tl).join('')}</div>${syRoleBar()}${CPR}<small class="mut" style="display:block;text-align:center;margin:0 0 6px">الإصدار ${VER}</small>`}
 /* قوائم المستندات (سجل الفواتير المباشرة / فواتير البيع) */
 let DQ='',DP='all';
 const perR=p=>{if(p=='all')return null;if(p=='custom')return cR();const o=[pt,po];pt=p;po=0;const r=RNG();pt=o[0];po=o[1];return r};
@@ -262,14 +263,14 @@ function bkWarn(){const d=S.lastBackup||0;if((!S.sales.length&&!S.stock.length)|
 function vInv(){if(S.draft.mode=='stock')return vInvS();const D=S.draft,td=iso(new Date());if(!D.d||(!D.lines.length&&D.t!=td))D.d=td;D.t=td;
  const tb=D.lines.reduce((a,r)=>a+r.q*r.b,0),ts=D.lines.reduce((a,r)=>a+r.q*r.s,0),G=[];D.lines.forEach((r,i)=>{let g=G.find(x=>x.s==r.shop);if(!g)G.push(g={s:r.shop,L:[]});g.L.push([r,i])});
  const nI=(id,k)=>`<input id="${id}" type="text" inputmode="decimal" autocomplete="off" oninput="calc()">`;
- return bkWarn()+`<div class="card" style="border:1px solid var(--add,#0b7285);background:rgba(11,114,133,.08);font-size:14px;line-height:1.7">ℹ️ <b>الفاتورة المباشرة</b> للبيع المباشر والفوري بدون أي مخزون، تُصدر لمرة واحدة وتُحفظ بياناتها.</div>`+(LI?`<div class="card"><b>✅ تم الحفظ — ${LI.inv.length} ${LI.inv.length>1?'فواتير':'فاتورة'} للعملاء${LI.offs.length?' و'+LI.offs.length+' للموردين':''}</b><div class="li"><div>نسخة شخصية (كاملة)<small>كل الفواتير في ملف واحد بسعر الشراء والربح</small></div><span style="display:flex;gap:6px"><button class="sm" onclick="pdfPers(true)">📤 واتساب</button><button class="sm alt" onclick="pdfPers()">📄 PDF</button></span></div><h2>فواتير العملاء</h2>${LI.inv.map((x,i)=>`<div class="li"><div>فاتورة ${ni(x.n)}<small>${esc(x.shop)} · ${M(x.tot)}</small><button class="sm alt" style="margin-top:6px" onclick="payNow('q',LI.inv[${i}].shop,LI.inv[${i}].tot,{inv:LI.inv[${i}].n})">💰 استلمت الآن</button></div><span style="display:flex;gap:6px"><button class="sm" onclick="pdfInv(LI.inv[${i}].n,'shop',LI.inv[${i}].shop,true)">📤 واتساب</button><button class="sm alt" onclick="pdfInv(LI.inv[${i}].n,'shop',LI.inv[${i}].shop)">📄 PDF</button></span></div>`).join('')}${LI.inv.length>1?`<button onclick="pdfAll()">📤 إرسال كل فواتير العملاء (${LI.inv.length}) عبر واتساب</button>`:''}${LI.offs.length?`<h2>فواتير الموردين (مشتريات)</h2>`+LI.offs.map((x,i)=>`<div class="li"><div>${esc(x.name)}<small>${M(x.tot)}</small></div><span style="display:flex;gap:6px"><button class="sm" onclick="pdfOffB(${i},true)">📤 واتساب</button><button class="sm alt" onclick="pdfOffB(${i})">📄 PDF</button></span></div>`).join(''):''}</div>`:'')+`<div class="card" style="padding:10px"><div class="row"><div><label>التاريخ</label><input type="date" value="${D.d}" onchange="S.draft.d=this.value;save()"></div><div><label>العميل</label>${ta('trd','shop',D.shop,'اكتب اسم العميل أو اختر')}</div></div>
+ return bkWarn()+`<div class="card" style="border:1px solid var(--add,#0b7285);background:rgba(11,114,133,.08);font-size:14px;line-height:1.7">ℹ️ <b>الفاتورة المباشرة</b> للبيع المباشر والفوري بدون أي مخزون، تُصدر لمرة واحدة وتُحفظ بياناتها.</div>`+(LI?`<div class="card"><b>✅ تم الحفظ — ${LI.inv.length} ${LI.inv.length>1?'فواتير':'فاتورة'} للعملاء${LI.offs.length?' و'+LI.offs.length+' للموردين':''}</b>${noBal()?'':`<div class="li"><div>نسخة شخصية (كاملة)<small>كل الفواتير في ملف واحد بسعر الشراء والربح</small></div><span style="display:flex;gap:6px"><button class="sm" onclick="pdfPers(true)">📤 واتساب</button><button class="sm alt" onclick="pdfPers()">📄 PDF</button></span></div>`}<h2>فواتير العملاء</h2>${LI.inv.map((x,i)=>`<div class="li"><div>فاتورة ${ni(x.n)}<small>${esc(x.shop)} · ${M(x.tot)}</small><button class="sm alt" style="margin-top:6px" onclick="payNow('q',LI.inv[${i}].shop,LI.inv[${i}].tot,{inv:LI.inv[${i}].n})">💰 استلمت الآن</button></div><span style="display:flex;gap:6px"><button class="sm" onclick="pdfInv(LI.inv[${i}].n,'shop',LI.inv[${i}].shop,true)">📤 واتساب</button><button class="sm alt" onclick="pdfInv(LI.inv[${i}].n,'shop',LI.inv[${i}].shop)">📄 PDF</button></span></div>`).join('')}${LI.inv.length>1?`<button onclick="pdfAll()">📤 إرسال كل فواتير العملاء (${LI.inv.length}) عبر واتساب</button>`:''}${LI.offs.length?`<h2>فواتير الموردين (مشتريات)</h2>`+LI.offs.map((x,i)=>`<div class="li"><div>${esc(x.name)}<small>${M(x.tot)}</small></div><span style="display:flex;gap:6px"><button class="sm" onclick="pdfOffB(${i},true)">📤 واتساب</button><button class="sm alt" onclick="pdfOffB(${i})">📄 PDF</button></span></div>`).join(''):''}</div>`:'')+`<div class="card" style="padding:10px"><div class="row"><div><label>التاريخ</label><input type="date" value="${D.d}" onchange="S.draft.d=this.value;save()"></div><div><label>العميل</label>${ta('trd','shop',D.shop,'اكتب اسم العميل أو اختر')}</div></div>
  <datalist id="shops">${S.shops.map(o=>`<option value="${esc(o)}">`).join('')}</datalist><datalist id="offs">${S.offs.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>
  <table class="gt" style="margin-top:10px"><colgroup><col style="width:46px"><col style="width:14%"><col style="width:17%"><col style="width:27%"><col style="width:24%"><col style="width:15%"></colgroup>
  <tr><th></th><th>العدد</th><th>السعر ${SARH}</th><th>الصنف</th><th>المورد</th><th>الربح ${SARH}</th></tr>
  <tr class="ent"><td><button class="pl add" onclick="addLine()" aria-label="إضافة">＋</button></td><td>${nI('q')}</td><td>${nI('b')}</td><td><input id="item" type="text" autocomplete="off" placeholder="اكتب الصنف" oninput="sug()" onfocus="sug()" onchange="pick()" onblur="setTimeout(hideSug,200)"></td><td>${ta('off','off',D.off,'المورد')}</td><td>${nI('p')}</td></tr>
  ${G.map(g=>`<tr class="grp"><td colspan="6">👤 ${esc(g.s)||'بدون عميل'} <span class="mut" style="float:left;font-weight:400">بيع ${M(g.L.reduce((a,[r])=>a+r.q*r.s,0))}</span></td></tr>`+g.L.map(([r,i])=>`<tr><td><button class="x" style="color:var(--tx)" onclick="editD(${i})">✎</button><button class="x" onclick="delLn('draft',${i})">×</button></td><td>${f(r.q)}</td><td>${f(r.b)}<small>بيع ${f(r.s)}</small></td><td>${esc(r.item)}</td><td>${esc(r.off)||'—'}</td><td class="${cl(r.s-r.b)}">${f(rd(r.s-r.b))}</td></tr>`).join('')).join('')}
  </table><small id="pv" class="mut" style="display:block;min-height:18px;margin-top:6px"></small>
- ${D.lines.length?`<div class="gf"><div class="tot"><div class="li"><span>إجمالي الشراء</span><b>${M(tb)}</b></div><div class="li"><span>إجمالي الربح</span><b class="${cl(ts-tb)}">${M(rd(ts-tb))}</b></div><div class="li"><b>إجمالي البيع</b><b class="big">${M(ts)}</b></div></div><button onclick="saveInv()">💾 حفظ (${G.length} ${G.length>1?'عملاء':'عميل'})</button></div>`:''}</div>`}
+ ${D.lines.length?`<div class="gf"><div class="tot"><div class="li"><span>إجمالي الشراء</span><b>${M(tb)}</b></div>${noBal()?'':`<div class="li"><span>إجمالي الربح</span><b class="${cl(ts-tb)}">${M(rd(ts-tb))}</b></div>`}<div class="li"><b>إجمالي البيع</b><b class="big">${M(ts)}</b></div></div><button onclick="saveInv()">💾 حفظ (${G.length} ${G.length>1?'عملاء':'عميل'})</button></div>`:''}</div>`}
 /* قائمة اقتراحات الأصناف */
 let SGL=[];
 function hideSug(){const b=$('sg');if(b)b.style.display='none'}
@@ -298,7 +299,7 @@ function saveInv(){const D=S.draft;if(!D.lines.length)return toast('أضف أص�
  const offs=Object.entries(of).map(([name,tot])=>({name,tot}));
  S.draft={d:D.d,t:D.t,shop:'',off:'',lines:[]};inv.forEach(g=>lg('add','فاتورة بيع '+g.n+' · '+g.shop+' · '+f(g.tot)+' ر.س'));LI={inv,offs,bt,d:D.d};save();render();toast('تم حفظ '+inv.length+(inv.length>1?' فواتير':' فاتورة'))}
 function pdfOffB(i){const o=LI.offs[i],L=S.sales.filter(r=>r.bt==LI.bt&&r.off==o.name&&!r.x);if(!L.length)return toast('لا توجد أصناف');const tot=L.reduce((a,r)=>a+r.q*r.b,0),rem=acc('off',o.name,'0',LI.d).rem;
- makePdf(mkDoc('فاتورة مشتريات','',LI.d,`<div style="margin-bottom:8px">المورد: <b>${esc(o.name)}</b></div>`+tbl(['الصنف','العدد','السعر '+SARH,'المبلغ '+SARH],mrgL(L,'b').map(r=>[esc(r.item),f(r.q),f(r.b),f(r.q*r.b)]))+`<div style="margin-top:10px;font-size:16px">إجمالي الفاتورة: <b>${M(tot)}</b><br>إجمالي المتبقي لكم حتى تاريخ هذه الفاتورة: <b>${M(rem)}</b></div>`),'purchases-'+o.name+'-'+LI.d)}
+ makePdf(mkDoc('فاتورة مشتريات','',LI.d,`<div style="margin-bottom:8px">المورد: <b>${esc(o.name)}</b></div>`+tbl(['الصنف','العدد','السعر '+SARH,'المبلغ '+SARH],mrgL(L,'b').map(r=>[esc(r.item),f(r.q),f(r.b),f(r.q*r.b)]))+`<div style="margin-top:10px;font-size:16px">إجمالي الفاتورة: <b>${M(tot)}</b>${noBal()?'':`<br>إجمالي المتبقي لكم حتى تاريخ هذه الفاتورة: <b>${M(rem)}</b>`}</div>`),'purchases-'+o.name+'-'+LI.d)}
 const modeBar=()=>`<div class="seg" style="margin-bottom:10px"><button class="${S.draft.mode=='stock'?'':'on'}" onclick="setMode('direct')">فاتورة مباشرة</button><button class="${S.draft.mode=='stock'?'on':''}" onclick="setMode('stock')">فاتورة مخزون</button></div>`;
 function setMode(m){S.draft.mode=m;LI=null;LS=null;tab=m=='stock'?'sti':'inv';save();render()}
 /* ===== المخزون: فاتورة مخزون (دخول دفعات) ===== */
@@ -355,8 +356,8 @@ function dayDoc(d){const G=dyG(d);if(!G.length){toast('لا توجد دفعات'
  return{name:'stock-day-'+d,cap:`فاتورة مخزون يومية ${d}\n${G.length} موردين · ${n} أصناف\nالإجمالي: ${f(tot)} ريال`,html:mkDoc('فاتورة مخزون يومية','',d,body,null,{party:[['عدد الموردين',G.length],['عدد الأصناف',n]],note:inc?'بعض الأسطر «لم يصل» أو «غير نهائي» ولا يشمل الإجمالي إلا ما اكتمل.':'',tot:[['إجمالي اليوم',M(tot),1]],words:tot})}}
 function pdfDay(d,direct){const x=dayDoc(d);if(x)makePdf(x.html,x.name,direct,x.cap)}
 function stDoc(pi){const L=S.stock.filter(b=>b.pi==pi&&!b.x);if(!L.length){toast('لا توجد أصناف');return null}const o=L[0].off,d=L[0].d,tot=L.reduce((a,b)=>a+b.q*b.b,0),rem=acc('off',o,'0',d).rem;
- return{name:'stock-purchase-'+(pi<0?'temp':pi)+'-'+o,cap:`فاتورة مشتريات م-${ni(pi)} - ${o}\nالتاريخ: ${d}\nإجمالي الفاتورة: ${f(tot)} ريال\nإجمالي المتبقي لكم: ${f(rem)} ريال`+(S.me.name?`\nحرر بواسطة: ${S.me.name}${S.me.ph?' '+S.me.ph:''}`:''),
- html:mkDoc('فاتورة مشتريات','م-'+ni(pi),d,tbl(['م','الصنف','رقم الدفعة','العدد','السعر '+SARH,'المبلغ '+SARH],L.map((b,i)=>[i+1,esc(b.item),bno(b),b.pq&&!b.q?'لم يصل':f(b.q)+(b.pq?' (غير نهائي)':''),b.pp?'لم يصل':f(b.b),b.pp||(b.pq&&!b.q)?'—':f(b.q*b.b)]))+'',null,{tm:L[0].bt,note:L.some(b=>b.pp||b.pq)?'الأسطر المكتوب فيها «لم يصل» أو «غير نهائي» لم يكتمل سعرها أو عددها، ولا يشمل الإجمالي إلا ما اكتمل.':'',party:[['المورد',esc(o)]],meta:[['رصيد سابق',f(rd(rem-tot))]],tot:[['إجمالي الفاتورة',M(tot)],['إجمالي المتبقي لكم',M(rem),1]],words:tot})}}
+ return{name:'stock-purchase-'+(pi<0?'temp':pi)+'-'+o,cap:`فاتورة مشتريات م-${ni(pi)} - ${o}\nالتاريخ: ${d}\nإجمالي الفاتورة: ${f(tot)} ريال${noBal()?'':`\nإجمالي المتبقي لكم: ${f(rem)} ريال`}`+(S.me.name?`\nحرر بواسطة: ${S.me.name}${S.me.ph?' '+S.me.ph:''}`:''),
+ html:mkDoc('فاتورة مشتريات','م-'+ni(pi),d,tbl(['م','الصنف','رقم الدفعة','العدد','السعر '+SARH,'المبلغ '+SARH],L.map((b,i)=>[i+1,esc(b.item),bno(b),b.pq&&!b.q?'لم يصل':f(b.q)+(b.pq?' (غير نهائي)':''),b.pp?'لم يصل':f(b.b),b.pp||(b.pq&&!b.q)?'—':f(b.q*b.b)]))+'',null,{tm:L[0].bt,note:L.some(b=>b.pp||b.pq)?'الأسطر المكتوب فيها «لم يصل» أو «غير نهائي» لم يكتمل سعرها أو عددها، ولا يشمل الإجمالي إلا ما اكتمل.':'',party:[['المورد',esc(o)]],meta:noBal()?[]:[['رصيد سابق',f(rd(rem-tot))]],tot:[['إجمالي الفاتورة',M(tot)]].concat(noBal()?[]:[['إجمالي المتبقي لكم',M(rem),1]]),words:tot})}}
 function pdfStInv(pi,direct){const d=stDoc(pi);if(d)makePdf(d.html,d.name,direct,d.cap)}
 /* ===== شاشة المخزون ===== */
 let SK='open',SO='new',SXN={};
@@ -673,7 +674,7 @@ function detB(id){const b=S.stock.find(x=>x.id==id);if(!b)return;
  mv=S.sales.filter(x=>x.bid==id).map(x=>({k:'s',x,d:x.d,id:x.id})).concat(S.dmg.filter(x=>x.bid==id).map(x=>({k:'d',x,d:x.d,id:x.id}))).sort((p,q)=>p.d.localeCompare(q.d)||p.id-q.id),
  li=m=>{const x=m.x,st=x.x?'text-decoration:line-through;opacity:.5':'';return m.k=='s'?`<div class="li" style="${st}"><div>بيع ${f(x.q)} × ${f(x.s)} — ${esc(x.shop)}<small>${x.d} · فاتورة ${ni(x.inv)} · ${sg(x.q*(x.s-x.b))} ${SARH}</small></div><span style="display:flex;gap:6px">${x.x?'':`<button class="sm alt" onclick="pdfInvN(${x.inv})">📄</button><button class="x" onclick="cancelM('s',${x.id},${id})">×</button>`}</span></div>`:`<div class="li" style="${st}"><div>تالف ${f(x.q)}${x.n?' — '+esc(x.n):''}<small>${x.d} · خسارة ${M(dLoss(x))}</small></div><span>${x.x?'':`<button class="x" onclick="cancelM('d',${x.id},${id})">×</button>`}</span></div>`};
  mBox(`<b>${bno(b)} — ${esc(b.item)}</b><div class="mut" style="font-size:14px">${b.d} ${tmS(b.t)} · ${esc(b.off)} · سعر الشراء ${M(b.b)}</div>
- <div class="li"><span>الداخل</span><b>${f(b.q)} · ${M(b.q*b.b)}</b></div><div class="li"><span>المباع</span><b>${f(sq)} · ${M(rev)}</b></div><div class="li"><span>ربح المبيعات</span><b class="${cl(pr)}">${sg(pr)} ${SARH}</b></div><div class="li"><span>التالف</span><b>${f(dq)}${dl?' · خسارة '+M(dl):''}</b></div><div class="li"><span>الصافي حتى الآن</span><b class="${cl(net)}">${sg(net)} ${SARH}</b></div><div class="li"><span>المتبقي</span><b>${f(r)}</b></div>${r>0.0001?`<div class="mut" style="font-size:13px;margin:4px 0">سعر التعادل للمتبقي (لتغطية كامل تكلفة الدفعة): <b>${M(be)}</b></div>`:''}
+ <div class="li"><span>الداخل</span><b>${f(b.q)} · ${M(b.q*b.b)}</b></div><div class="li"><span>المباع</span><b>${f(sq)} · ${M(rev)}</b></div>${noBal()?'':`<div class="li"><span>ربح المبيعات</span><b class="${cl(pr)}">${sg(pr)} ${SARH}</b></div>`}<div class="li"><span>التالف</span><b>${f(dq)}${dl?' · خسارة '+M(dl):''}</b></div>${noBal()?'':`<div class="li"><span>الصافي حتى الآن</span><b class="${cl(net)}">${sg(net)} ${SARH}</b></div>`}<div class="li"><span>المتبقي</span><b>${f(r)}</b></div>${r>0.0001&&!noBal()?`<div class="mut" style="font-size:13px;margin:4px 0">سعر التعادل للمتبقي (لتغطية كامل تكلفة الدفعة): <b>${M(be)}</b></div>`:''}
  <h2 style="margin:10px 0 4px">الحركات</h2>${mv.length?mv.map(li).join(''):'<div class="mut">لا توجد حركات بعد.</div>'}<button class="alt" onclick="$('m').style.display='none'" style="margin-top:8px">إغلاق</button>`)}
 function stData(a,z){const m={},g=n=>m[n]=m[n]||{n,en:0,sq:0,rev:0,pr:0,dq:0,dl:0};
  S.stock.filter(b=>!b.x&&b.d>=a&&b.d<=z).forEach(b=>{g(b.item).en+=b.q});
@@ -1013,12 +1014,12 @@ function pdfV(id){const v=S.vch.find(x=>x.id==id),q=v.k=='q';
 /* دمج أسطر الصنف الواحد بنفس السعر في سطر واحد على الفاتورة (التفاصيل تبقى في التقارير) */
 const mrgL=(L,u)=>{const m=[],k={};L.forEach(r=>{const id=r.item+'|'+r[u];if(k[id])k[id].q=rd(k[id].q+r.q);else m.push(k[id]={item:r.item,q:r.q,[u]:r[u]})});return m};
 function invDoc(n,t,w){const sh=t=='shop',u=sh?'s':'b',L=S.sales.filter(r=>r.inv==n&&!r.x&&(sh?r.shop==w:r.off==w));if(!L.length){toast('لا توجد أصناف');return null}const tot=L.reduce((s,r)=>s+r.q*r[u],0),rem=acc(t,w,'0',L[0].d).rem,PVs=sh?S.vch.filter(v=>!v.x&&v.si==n&&v.w==w):[],pd=rd(PVs.reduce((s,v)=>s+v.a,0)),prev=rd(rem-tot+pd),pay=!pd?'آجل':PVs.filter(v=>v.m=='bank').reduce((s,v)=>s+v.a,0)>pd/2?'بنك':'كاش';
- return{name:'invoice-'+(n<0?'temp':n)+'-'+w,cap:`فاتورة رقم ${ni(n)} - ${w}\nالتاريخ: ${L[0].d}\nإجمالي الفاتورة: ${f(tot)} ريال\n${sh?'إجمالي المتبقي عليكم':'إجمالي المتبقي لكم'}: ${f(rem)} ريال`+(S.me.name?`\nحرر بواسطة: ${S.me.name}${S.me.ph?' '+S.me.ph:''}`:''),
- html:mkDoc(sh?'فاتورة مبيعات':'فاتورة مشتريات',ni(n),L[0].d,tbl(['م','الصنف','العدد','السعر '+SARH,'المبلغ '+SARH],mrgL(L,u).map((r,i)=>[i+1,esc(r.item),f(r.q),f(r[u]),f(r.q*r[u])])),null,{tm:L[0].bt,party:[[sh?'العميل':'المورد',esc(w)]],meta:(sh?[['طريقة الدفع',pay]]:[]).concat([['رصيد سابق',f(prev)]]),tot:[['إجمالي الفاتورة',M(tot)]].concat(pd>0?[['المدفوع',M(pd)]]:[],[['إجمالي المتبقي '+(sh?'عليكم':'لكم'),M(rem),1]]),words:tot})}}
+ return{name:'invoice-'+(n<0?'temp':n)+'-'+w,cap:`فاتورة رقم ${ni(n)} - ${w}\nالتاريخ: ${L[0].d}\nإجمالي الفاتورة: ${f(tot)} ريال${noBal()?'':`\n${sh?'إجمالي المتبقي عليكم':'إجمالي المتبقي لكم'}: ${f(rem)} ريال`}`+(S.me.name?`\nحرر بواسطة: ${S.me.name}${S.me.ph?' '+S.me.ph:''}`:''),
+ html:mkDoc(sh?'فاتورة مبيعات':'فاتورة مشتريات',ni(n),L[0].d,tbl(['م','الصنف','العدد','السعر '+SARH,'المبلغ '+SARH],mrgL(L,u).map((r,i)=>[i+1,esc(r.item),f(r.q),f(r[u]),f(r.q*r[u])])),null,{tm:L[0].bt,party:[[sh?'العميل':'المورد',esc(w)]],meta:(sh?[['طريقة الدفع',pay]]:[]).concat(noBal()?[]:[['رصيد سابق',f(prev)]]),tot:[['إجمالي الفاتورة',M(tot)]].concat(pd>0?[['المدفوع',M(pd)]]:[],noBal()?[]:[['إجمالي المتبقي '+(sh?'عليكم':'لكم'),M(rem),1]]),words:tot})}}
 function pdfInv(n,t,w,direct){const d=invDoc(n,t,w);if(d)makePdf(d.html,d.name,direct,d.cap)}
 function offDoc(i){const o=LI.offs[i],L=S.sales.filter(r=>r.bt==LI.bt&&r.off==o.name&&!r.x);if(!L.length){toast('لا توجد أصناف');return null}const tot=L.reduce((a,r)=>a+r.q*r.b,0),rem=acc('off',o.name,'0',LI.d).rem;
- return{name:'purchases-'+o.name+'-'+LI.d,cap:`فاتورة مشتريات - ${o.name}\nالتاريخ: ${LI.d}\nإجمالي الفاتورة: ${f(tot)} ريال\nإجمالي المتبقي لكم: ${f(rem)} ريال`+(S.me.name?`\nحرر بواسطة: ${S.me.name}${S.me.ph?' '+S.me.ph:''}`:''),
- html:mkDoc('فاتورة مشتريات','',LI.d,tbl(['م','الصنف','العدد','السعر '+SARH,'المبلغ '+SARH],mrgL(L,'b').map((r,i)=>[i+1,esc(r.item),f(r.q),f(r.b),f(r.q*r.b)])),null,{tm:LI.bt,party:[['المورد',esc(o.name)]],meta:[['رصيد سابق',f(rd(rem-tot))]],tot:[['إجمالي الفاتورة',M(tot)],['إجمالي المتبقي لكم',M(rem),1]],words:tot})}}
+ return{name:'purchases-'+o.name+'-'+LI.d,cap:`فاتورة مشتريات - ${o.name}\nالتاريخ: ${LI.d}\nإجمالي الفاتورة: ${f(tot)} ريال${noBal()?'':`\nإجمالي المتبقي لكم: ${f(rem)} ريال`}`+(S.me.name?`\nحرر بواسطة: ${S.me.name}${S.me.ph?' '+S.me.ph:''}`:''),
+ html:mkDoc('فاتورة مشتريات','',LI.d,tbl(['م','الصنف','العدد','السعر '+SARH,'المبلغ '+SARH],mrgL(L,'b').map((r,i)=>[i+1,esc(r.item),f(r.q),f(r.b),f(r.q*r.b)])),null,{tm:LI.bt,party:[['المورد',esc(o.name)]],meta:noBal()?[]:[['رصيد سابق',f(rd(rem-tot))]],tot:[['إجمالي الفاتورة',M(tot)]].concat(noBal()?[]:[['إجمالي المتبقي لكم',M(rem),1]]),words:tot})}}
 function pdfOffB(i,direct){const d=offDoc(i);if(d)makePdf(d.html,d.name,direct,d.cap)}
 function persDoc(){const L=S.sales.filter(r=>r.bt==LI.bt&&!r.x);if(!L.length){toast('لا توجد أصناف');return null}
  let TB=0,TS=0;const ofs={};
@@ -1110,7 +1111,7 @@ setInterval(()=>{if(tab=='stk'||tab=='sld')tickAge()},30000);
 $('m').addEventListener('click',e=>{if(e.target.id=='m')e.target.style.display='none'});
 /* ===== الحساب والمزامنة مع Supabase (تسجيل دخول + أدوار + قاعدة بيانات) ===== */
 const SBC={url:window.__SBURL||'https://obvicsodrphqkvmqamgs.supabase.co',key:'sb_publishable_VvQQXVnEvpzF3fIr8IuTNw_8bazDvrE'};
-const SKEY='tj_sess',MKEY='tj_me',BKEY='tj_base',RN={owner:'المالك',dallal:'الدلال',accountant:'المحاسب'};
+const SKEY='tj_sess',MKEY='tj_me',BKEY='tj_base',RN={owner:'المالك',dallal:'الموظف',accountant:'المحاسب'};
 const cj=o=>o===null||typeof o!='object'?JSON.stringify(o):Array.isArray(o)?'['+o.map(cj).join(',')+']':'{'+Object.keys(o).filter(k=>o[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+cj(o[k])).join(',')+'}';
 const fh=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)+s.length.toString(36)};
 const ch=o=>fh(cj(o));
@@ -1179,7 +1180,7 @@ async function sbq(path,o){o=o||{};const h=Object.assign({apikey:SBC.key,'Conten
  let r;try{r=await fetch(SBC.url+path,{method:o.m||'GET',headers:h,body:o.b===undefined?undefined:JSON.stringify(o.b)})}catch(e){throw{offline:true,msg:'لا يوجد اتصال بالإنترنت'}}
  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){j=t}
  if(!r.ok){if(r.status==401&&!o.anon&&!o.retry&&SS){try{await sbRefresh(true)}catch(e){throw e}return sbq(path,Object.assign({},o,{retry:1}))}
-  const er={st:r.status,j,msg:(j&&(j.error_description||j.msg||j.message||j.error))||('خطأ '+r.status),code:j&&(j.code||j.error_code)};if(er.code=='TJEXP')er.exp=1;throw er}
+  const er={st:r.status,j,msg:(j&&(j.error_description||j.msg||j.message||j.error))||('خطأ '+r.status),code:j&&(j.error_code||j.code)};if(er.code=='TJEXP')er.exp=1;if(er.code=='TJPWD'){er.exp=1;er.pwd=1}throw er}
  if(SY.off){SY.off=0;try{syBar()}catch(e){}}
  return j}
 const syErr=e=>{if(!e)return'خطأ';if(e.offline)return'لا يوجد اتصال بالإنترنت';const c=e.code||'',m=String(e.msg||'');
@@ -1190,6 +1191,8 @@ const syErr=e=>{if(!e)return'خطأ';if(e.offline)return'لا يوجد اتصا�
  if(c=='over_email_send_rate_limit'||c=='over_request_rate_limit'||e.st==429)return'محاولات كثيرة، انتظر دقيقة وأعد المحاولة';
  if(c=='email_address_invalid'||/invalid.*email/i.test(m))return'الإيميل غير صحيح';
  if(c=='TJEXP')return SUBX;
+ if(c=='TJPWD')return'غيّر كلمة المرور المؤقتة أولاً';
+ if(c=='same_password')return'اختر كلمة مرور مختلفة عن السابقة';
  if(c=='42501'||e.st==403)return'لا تملك صلاحية هذه العملية';
  return m};
 
@@ -1206,17 +1209,17 @@ function auLogin(mode,msg){mode=mode||'in';const su=mode=='up';
  <label>كلمة المرور${su?' (6 أحرف على الأقل)':''}</label><input id="au_p" type="password" autocomplete="${su?'new-password':'current-password'}" dir="ltr" style="text-align:left" onkeydown="if(event.key=='Enter')auGo('${mode}')">
  <div id="aue" class="neg" style="display:none;margin:8px 0;font-size:14px"></div>
  <button style="width:100%;margin-top:10px" id="au_b" onclick="auGo('${mode}')">${su?'إنشاء الحساب':'دخول'}</button>
- ${su?'<small class="mut" style="display:block;margin-top:8px;line-height:1.7">إذا كنت دلالاً أو محاسباً: أنشئ حسابك هنا ثم أرسل إيميلك للمالك ليضيفك.</small>':''}</div>`)}
+ ${su?'<small class="mut" style="display:block;margin-top:8px;line-height:1.7">إذا كنت موظفاً أو محاسباً: اطلب من المالك إضافتك من «المستخدمون»، وسيعطيك كلمة مرور مؤقتة تدخل بها.</small>':''}</div>`)}
 async function auGo(mode){const em=($('au_e').value||'').trim(),pw=$('au_p').value||'';if(!em||!pw)return auErr('اكتب الإيميل وكلمة المرور');
  const b=$('au_b');b.disabled=true;b.textContent='...';auErr('');
  try{const j=await sbq(mode=='up'?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{m:'POST',anon:1,b:{email:em,password:pw}});
   try{localStorage.setItem('tj_em',em)}catch(e){}
   if(!j||!j.access_token){b.disabled=false;b.textContent='إنشاء الحساب';return auLogin('in','تم إنشاء الحساب. أكّد بريدك من الرسالة المرسلة إليك ثم سجّل دخولك.')}
-  sessSet(j);await syAfterLogin()}
+  sessSet(j);await syAfterLogin(1)}
  catch(e){b.disabled=false;b.textContent=mode=='up'?'إنشاء الحساب':'دخول';auErr(syErr(e))}}
 function auNoOrg(){auShow(`${auBrand}<div class="card" style="text-align:right"><b>حسابك غير مرتبط بمنشأة</b>
- <p class="mut" style="line-height:1.8">إذا كنت دلالاً أو محاسباً: أرسل هذا الإيميل للمالك ليضيفك من «المستخدمون»:</p><div class="warn" dir="ltr" style="text-align:center;font-weight:700">${esc(SS.email||'')}</div>
- <button class="alt" style="width:100%" onclick="syBoot()">تحديث بعد إضافتي</button>
+ <p class="mut" style="line-height:1.8">إذا كنت موظفاً أو محاسباً: أرسل هذا الإيميل للمالك ليضيفك من «المستخدمون»، ثم اقبل الدعوة هنا:</p><div class="warn" dir="ltr" style="text-align:center;font-weight:700">${esc(SS.email||'')}</div>
+ ${(SY.inv||[]).length?`<button style="width:100%;margin-bottom:8px" onclick="SY.invLater=0;auInv()">الدعوات (${SY.inv.length})</button>`:''}<button class="alt" style="width:100%" onclick="SY.invLater=0;syBoot()">تحديث بعد إضافتي</button>
  <hr style="border:0;border-top:1px solid var(--bd);margin:14px 0"><b>أنا المالك وأريد إنشاء منشأتي</b>
  <label>اسم المنشأة</label><input id="og_n" placeholder="مثال: مؤسسة النور للخضار"><label>اسمك</label><input id="og_w" placeholder="مثال: غيث">
  <label>كود الاشتراك</label><input id="og_c" dir="ltr" style="text-align:left" placeholder="TJ-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
@@ -1232,14 +1235,68 @@ async function auMkOrg(){const n=$('og_n').value.trim(),w=$('og_w').value.trim()
 /* ---------- بعد الدخول ---------- */
 async function syBoot(){if(!SS)return auLogin('in');auShow(auBrand+'<div class="card" style="text-align:center">جاري التحميل...</div>');
  try{await syAfterLogin()}catch(e){if(e&&e.auth)auLogin('in',e.msg);else syFail(e)}}
-async function syAfterLogin(){let me=null;
- try{const j=await sbq('/rest/v1/members?select=org_id,role,display_name&user_id=eq.'+SS.uid);me=j&&j[0]}
+// v70: قائمة منشآت المستخدم (my_orgs) بدل أول عضوية، ثم كلمة المرور المؤقتة، ثم الدعوات، ثم «أي منشأة تفتح؟»
+const ORGK='tj_org';
+const orgGet=()=>{try{const x=JSON.parse(localStorage.getItem(ORGK));return x&&x.uid==SS.uid?x.org:null}catch(e){return null}};
+async function syAfterLogin(pick){let L=null;SY.uid=SS.uid;SY.email=SS.email;
+ try{try{L=await sbq('/rest/v1/rpc/my_orgs',{m:'POST',b:{}});SY.v70=1}
+  catch(e){if(!syMiss(e))throw e;SY.v70=0;L=await sbq('/rest/v1/members?select=org_id,role,display_name&user_id=eq.'+SS.uid)}}// خادم بدون تحديث v70
  catch(e){if(e.offline){try{const m=JSON.parse(localStorage.getItem(MKEY));if(m&&m.uid==SS.uid){return syOfflineStart(m)}}catch(_){}throw e}throw e}
- if(!me)return auNoOrg();
- SY.org=me.org_id;SY.role=me.role;SY.name=me.display_name||'';SY.uid=SS.uid;SY.email=SS.email;
- try{localStorage.setItem(MKEY,JSON.stringify({uid:SY.uid,org:SY.org,role:SY.role,name:SY.name,email:SY.email}))}catch(e){}
+ L=L||[];SY.orgs=L;SY.inv=[];
+ if(SY.v70){if(await sbq('/rest/v1/rpc/my_pw_temp',{m:'POST',b:{}})===true)return auPw(1);
+  SY.inv=await sbq('/rest/v1/rpc/my_invites',{m:'POST',b:{}})||[];
+  if(SY.inv.length&&!SY.invLater)return auInv()}
+ if(!L.length)return auNoOrg();
+ let me=L.length==1?L[0]:null;
+ if(!me){const k=orgGet();if(!pick&&k)me=L.find(x=>x.org_id==k);if(!me)return auOrgs()}
+ return syOpenOrg(me)}
+async function syOpenOrg(me){
+ SY.org=me.org_id;SY.role=me.role;SY.name=me.display_name||'';SY.orgName=me.name||'';SY.founder=!!me.founder;
+ try{localStorage.setItem(MKEY,JSON.stringify({uid:SY.uid,org:SY.org,role:SY.role,name:SY.name,email:SY.email}));localStorage.setItem(ORGK,JSON.stringify({uid:SY.uid,org:SY.org}))}catch(e){}
  subLoad();await Promise.all([syMySub(),syPltChk()]);
  await syPrepare()}
+const RNA={owner:'مالك',dallal:'موظف',accountant:'محاسب'};
+function auOrgs(){const L=SY.orgs||[];
+ auShow(`${auBrand}<div class="card" style="text-align:right"><b>أي منشأة تفتح؟</b><p class="mut" style="margin:6px 0">حسابك عضو في أكثر من منشأة.</p>
+ ${L.map((o,i)=>`<button class="alt" style="width:100%;margin-top:8px;text-align:right" onclick="auPick(${i})"><b>${esc(o.name||'—')}</b> <small class="mut">· ${RNA[o.role]||''}</small></button>`).join('')}
+ ${(SY.inv||[]).length?`<button class="alt" style="width:100%;margin-top:14px" onclick="SY.invLater=0;auInv()">الدعوات (${SY.inv.length})</button>`:''}
+ <button class="alt" style="width:100%;margin-top:14px" onclick="syOut(1)">تسجيل الخروج</button></div>`)}
+async function auPick(i){const o=(SY.orgs||[])[i];if(!o)return;auShow(auBrand+'<div class="card" style="text-align:center">جاري التحميل...</div>');
+ try{await syOpenOrg(o)}catch(e){if(e&&e.auth)auLogin('in',e.msg);else syFail(e)}}
+// تبديل المنشأة من قائمة الحساب: لا يُسمح والعمليات غير مرفوعة (لا تختلط بيانات منشأتين)
+function syOrgSwitch(){$('m').style.display='none';if(SY.off)return toast('لا يوجد اتصال بالإنترنت');const d=syPend();
+ if(d)return toast('فيه '+d+' عملية لم تُرفع بعد، انتظر رفعها ثم بدّل المنشأة');
+ clearInterval(SY.poll);SY.on=false;auShow(auBrand+'<div class="card" style="text-align:center">جاري التحميل...</div>');syAfterLogin(1).catch(e=>{if(e&&e.auth)auLogin('in',e.msg);else syFail(e)})}
+// الدعوات: «منشأة كذا تدعوك كموظف: قبول / رفض»
+function auInv(){const L=SY.inv||[];
+ auShow(`${auBrand}<div class="card" style="text-align:right"><b>دعوات الانضمام</b>
+ ${L.map((v,i)=>`<div class="li" style="align-items:center;flex-wrap:wrap;gap:6px"><div style="flex:1;min-width:180px">منشأة <b>${esc(v.org_name||'—')}</b> تدعوك ك${esc(RNA[v.role]||'')}<small class="mut" style="display:block">من: ${esc(v.inviter||'—')}${v.display_name?' · باسم '+esc(v.display_name):''}</small></div><span style="display:flex;gap:6px"><button class="sm" onclick="auInvAns(${i},true)">قبول</button><button class="sm alt" onclick="auInvAns(${i},false)">رفض</button></span></div>`).join('')}
+ <div id="aue" class="neg" style="display:none;margin:8px 0;font-size:14px"></div>
+ <button class="alt" style="width:100%;margin-top:12px" onclick="SY.invLater=1;syBoot()">لاحقاً</button>
+ <button class="alt" style="width:100%;margin-top:8px" onclick="syOut(1)">تسجيل الخروج</button></div>`)}
+async function auInvAns(i,ok){const v=(SY.inv||[])[i];if(!v)return;
+ const go1=async()=>{try{await sbq('/rest/v1/rpc/answer_invite',{m:'POST',b:{i:v.id,ok}});toast(ok?'تم قبول الدعوة ✓':'تم رفض الدعوة');
+   if(ok)try{localStorage.removeItem(ORGK)}catch(e){}
+   await syAfterLogin(ok?1:0)}catch(e){if(e&&e.auth)auLogin('in',e.msg);else auErr(syErr(e))}};
+ if(ok)go1();else ask('رفض دعوة «'+esc(v.org_name||'')+'»؟',go1)}
+// كلمة المرور: إجبارية بعد كلمة مؤقتة من المالك (forced) أو اختيارية من قائمة الحساب
+const pwBad=p=>p.length<8||!/[0-9٠-٩]/.test(p)||!/[^0-9٠-٩\s]/.test(p);
+function pwForm(forced){return`<b>${forced?'غيّر كلمة المرور المؤقتة':'تغيير كلمة المرور'}</b>${forced?'<p class="mut" style="line-height:1.8;margin:6px 0">أعطاك المالك كلمة مرور مؤقتة. اختر كلمة مرور جديدة خاصة بك قبل المتابعة.</p>':''}
+ <label>كلمة المرور الجديدة (8 أحرف على الأقل، فيها أرقام وحروف)</label><input id="pw_1" type="password" autocomplete="new-password" dir="ltr" style="text-align:left">
+ <label>أعد كتابتها</label><input id="pw_2" type="password" autocomplete="new-password" dir="ltr" style="text-align:left" onkeydown="if(event.key=='Enter')auPwGo(${forced?1:0})">
+ <div id="aue" class="neg" style="display:none;margin:8px 0;font-size:14px"></div>
+ <button style="width:100%;margin-top:10px" id="pw_b" onclick="auPwGo(${forced?1:0})">حفظ كلمة المرور</button>`}
+function auPw(forced){SY.on=false;clearInterval(SY.poll);$('m').style.display='none';auShow(`${auBrand}<div class="card" style="text-align:right">${pwForm(1)}<button class="alt" style="width:100%;margin-top:8px" onclick="syOut(1)">تسجيل الخروج</button></div>`)}
+function pwForce(){if(SY.pwf)return;SY.pwf=1;toast('غيّر كلمة المرور المؤقتة أولاً، وعملياتك محفوظة على الجهاز');auPw(1)}
+function pwOpen(){$('m').style.display='none';mBox(pwForm(0)+'<button class="alt" style="width:100%;margin-top:8px" onclick="$(\'m\').style.display=\'none\'">إلغاء</button>')}
+async function auPwGo(forced){const a=$('pw_1').value,b2=$('pw_2').value;auErr('');
+ if(pwBad(a))return auErr('كلمة المرور: 8 أحرف على الأقل وفيها أرقام وحروف');if(a!==b2)return auErr('كلمتا المرور غير متطابقتين');
+ const b=$('pw_b');b.disabled=true;
+ try{await sbq('/auth/v1/user',{m:'PUT',b:{password:a}});
+  try{await sbq('/rest/v1/rpc/pw_changed',{m:'POST',b:{}})}catch(e){if(!syMiss(e))throw e}
+  toast('تم تغيير كلمة المرور ✓');SY.pwf=0;
+  if(forced){auShow(auBrand+'<div class="card" style="text-align:center">جاري التحميل...</div>');await syAfterLogin()}else $('m').style.display='none'}
+ catch(e){b.disabled=false;if(e&&e.auth)return auLogin('in',e.msg);auErr(syErr(e))}}
 function syOfflineStart(m){SY.org=m.org;SY.role=m.role;SY.name=m.name;SY.uid=m.uid;SY.email=m.email;SY.off=1;SY.nr=poolGet().v68===0?1:0;subLoad();syLoadBase();syRole();SY.on=true;auHide();syTimer();go('home',1);setTimeout(syMark,400);toast('تعمل بدون اتصال، ستُرفع عملياتك عند عودة الإنترنت')}
 
 /* ---------- نسخة الخادم ---------- */
@@ -1287,8 +1344,8 @@ async function syPrepare0(){auShow(auBrand+'<div class="card" style="text-align:
  const linked=S._org===SY.org,has=syHas();
  SY.base={};OPT.forEach(([t])=>SY.base[t]={});SY.ts={};
  if(linked){syLoadBase();syApply(srv,true)}
- else if(has&&srvEmpty&&SY.role=='owner'){return auUpload()}
- else{if(has){try{localStorage.setItem('hisbat_legacy_'+Date.now(),JSON.stringify(S))}catch(e){}}syApply(srv,false)}
+ else if(has&&srvEmpty&&SY.role=='owner'&&!S._org){return auUpload()}
+ else{if(has){try{localStorage.setItem(S._org?'hisbat_legacy_org_'+S._org:'hisbat_legacy_'+Date.now(),JSON.stringify(S))}catch(e){}}syApply(srv,false)}
  syGo()}
 function syGo(){syRole();SY.on=true;SY.off=0;auHide();syTimer();go('home',1);syBar();toast('مرحباً '+(SY.name||''));setTimeout(()=>{try{pendAlert()}catch(e){}},900);setTimeout(syMark,400);setTimeout(syFill,600)}
 function auUpload(){const c=(p)=>(oget(p)||[]).length;
@@ -1334,13 +1391,13 @@ async function syPush(all,prog){if(!SY.on&&!all)return[];if(SY.role=='accountant
   for(const [k,fl] of DRK){const v=S[fl];if(v===undefined)continue;const h=ch(v);if(DB[k]===h)continue;
    try{await sbq('/rest/v1/drafts?on_conflict=org_id,user_id,kind',{m:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},b:[{org_id:SY.org,user_id:SY.uid,kind:k,rec:v,updated_at:new Date().toISOString()}]});DB[k]=h}catch(e){if(e.offline||e.exp)throw e;DB[k]=h;rej.push({t:'drafts',k,e})}}
   syBaseSave();syBar()
- }catch(e){if(e.offline){SY.off=1;syBar()}else if(e.auth){auLogin('in',e.msg)}else if(e.exp){subExp()}else{toast(syErr(e))}return rej}
+ }catch(e){if(e.offline){SY.off=1;syBar()}else if(e.auth){auLogin('in',e.msg)}else if(e.pwd){pwForce()}else if(e.exp){subExp()}else{toast(syErr(e))}return rej}
  finally{SY.busy=0;if(SY.need){SY.need=0;syMark()}}
  if(!SY.off)setTimeout(syFill,0);
  if(rej.length&&!all){SY.rej=rej;await syRevert(rej)}
  return rej}
 async function syRevert(rej){const forb=rej.some(r=>r.e&&(r.e.st==403||r.e.code=='42501'));
- toast(forb?'لا تملك صلاحية هذا التعديل (الدلال يعدّل عمليته هو في نفس اليوم فقط)':'تعذر حفظ بعض التغييرات: '+syErr(rej[0].e));
+ toast(forb?'لا تملك صلاحية هذا التعديل (الموظف يعدّل عمليته هو في نفس اليوم فقط)':'تعذر حفظ بعض التغييرات: '+syErr(rej[0].e));
  try{for(const x of rej){const op=OPT.find(o=>o[0]==x.t);
    if(!op)continue;
    const p=op[1],arr=oget(p),i=arr.findIndex(r=>String(r.id)==x.k),B=SY.base[x.t];
@@ -1375,11 +1432,15 @@ function syTimer(){clearInterval(SY.poll);SY.poll=setInterval(syPull,20000);addE
 const SC0=JSON.parse(JSON.stringify(SC));
 function syRole(){const R=SY.role,own=R=='owner',acc=R=='accountant';
  const hid=own?[]:['ob','set','sct','sbk','rpn','sus'];if(!own&&!acc)hid.push('aud');if(acc||SY.exp)hid.push('sti','sdy','dmg','inv','vs','vq','vch','jrn');
+ // v70: الموظف يسجّل البيع والمشتريات فقط — تُخفى التقارير والأرباح والكشوف والأرصدة والصندوق والسندات والبحث
+ if(R=='dallal')hid.push('rep','rall','rmv','sld','shp','off','box','bnk','bex','vs','vq','vch','jrn','cus','fnd');
  if(SY.exp&&own)hid.push('ob');if(!own||!SY.sub)hid.push('ssub');if(!SY.pa)hid.push('plt');SY.hid=hid;
  const L=JSON.parse(JSON.stringify(SC0)).filter(s=>s.id!='ob'||!hid.includes('ob'));
  L.forEach(s=>{if(s.id=='set'){s.subs=own?s.subs.concat([['sus','المستخدمون']]):s.subs.filter(x=>x[0]=='sme');if(!hid.includes('ssub'))s.subs.push(['ssub','الاشتراك']);if(SY.pa)s.subs.push(['plt','لوحة المنصة'])}else s.subs=s.subs.filter(x=>!hid.includes(x[0]));if(s.id=='log'&&(own||acc))s.subs=s.subs.concat([['aud','سجل التدقيق']])});
  SC.splice(0,SC.length,...L.filter(s=>s.subs.length));LSUB={}}
 const syCan=t=>!(SY.on&&SY.hid.includes(t));
+// v70: الموظف (القيمة الداخلية dallal) لا يرى الأرصدة ولا الأرباح في الواجهة — إخفاء واجهة فقط، ليس عزلاً للبيانات
+const noBal=()=>SY.on&&SY.role=='dallal';
 const syRoleBar=()=>SY.on?`<div class="card" style="margin-top:12px;text-align:center"><div style="font-size:14px">👤 <b>${esc(SY.name||SY.email)}</b> · ${RN[SY.role]||''} · <span id="sybar">${SY.off?'<b class="neg">بدون اتصال</b>':'<span class="pos">متصل ✓</span>'}</span></div>${SY.role=='accountant'?'<small class="mut">حسابك للعرض فقط</small><br>':''}<button class="alt sm" style="margin-top:6px" onclick="syOut()">تسجيل الخروج</button></div>`:'';
 function syBar(){const e=$('sybar');if(e)e.innerHTML=SY.off?'<b class="neg">بدون اتصال</b>':'<span class="pos">متصل ✓</span>'}
 function syRo(){toast(SY.exp&&SY.role!='accountant'?SUBX:'حسابك للعرض فقط، لا يمكنك التعديل');setTimeout(()=>{if(adoptStore())render()},0)}
@@ -1391,11 +1452,11 @@ async function syOut2(){try{if(SS)await fetch(SBC.url+'/auth/v1/logout',{method:
  const own=SY.role=='owner';SS=null;SY.on=false;try{localStorage.removeItem(SKEY);localStorage.removeItem(MKEY);localStorage.removeItem(BKEY);localStorage.removeItem(SUBK);if(!own){localStorage.removeItem(K);localStorage.removeItem(REVK)}}catch(e){}
  if(!own){try{await IDB.put('')}catch(e){}}location.reload()}
 
-function syMenu(){mBox(`<b>👤 ${esc(SY.name||SY.email)}</b><div class="mut" style="margin:6px 0;line-height:1.9">${RN[SY.role]||''}<br><span dir="ltr">${esc(SY.email||'')}</span><br><span id="sybar2">${SY.off?'<b class="neg">بدون اتصال</b>':'<span class="pos">متصل ✓</span>'}</span>${SY.role=='accountant'?'<br>حسابك للعرض فقط':''}</div>${SY.role=='owner'?'<button class="alt" style="width:100%;margin-bottom:8px" onclick="$(\'m\').style.display=\'none\';goU(\'sus\')">المستخدمون</button>':''}${syCan('ssub')?'<button class="alt" style="width:100%;margin-bottom:8px" onclick="$(\'m\').style.display=\'none\';goU(\'ssub\')">الاشتراك</button>':''}${syCan('plt')?'<button class="alt" style="width:100%;margin-bottom:8px" onclick="$(\'m\').style.display=\'none\';goU(\'plt\')">لوحة المنصة</button>':''}<button class="alt" style="width:100%;margin-bottom:8px" onclick="$('m').style.display='none';syOut()">تسجيل الخروج</button><button style="width:100%" onclick="$('m').style.display='none'">إغلاق</button>`)}
+function syMenu(){mBox(`<b>👤 ${esc(SY.name||SY.email)}</b><div class="mut" style="margin:6px 0;line-height:1.9">${RN[SY.role]||''}<br><span dir="ltr">${esc(SY.email||'')}</span><br>${SY.orgName?esc(SY.orgName)+'<br>':''}<span id="sybar2">${SY.off?'<b class="neg">بدون اتصال</b>':'<span class="pos">متصل ✓</span>'}</span>${SY.role=='accountant'?'<br>حسابك للعرض فقط':''}</div>${(SY.orgs||[]).length>1||(SY.inv||[]).length?`<button class="alt" style="width:100%;margin-bottom:8px" onclick="syOrgSwitch()">${(SY.orgs||[]).length>1?'تبديل المنشأة':'الدعوات'}${(SY.inv||[]).length?' ('+SY.inv.length+' دعوة)':''}</button>`:''}${SY.role=='owner'?'<button class="alt" style="width:100%;margin-bottom:8px" onclick="$(\'m\').style.display=\'none\';goU(\'sus\')">المستخدمون</button>':''}${syCan('ssub')?'<button class="alt" style="width:100%;margin-bottom:8px" onclick="$(\'m\').style.display=\'none\';goU(\'ssub\')">الاشتراك</button>':''}${syCan('plt')?'<button class="alt" style="width:100%;margin-bottom:8px" onclick="$(\'m\').style.display=\'none\';goU(\'plt\')">لوحة المنصة</button>':''}${SY.off?'':'<button class="alt" style="width:100%;margin-bottom:8px" onclick="pwOpen()">تغيير كلمة المرور</button>'}<button class="alt" style="width:100%;margin-bottom:8px" onclick="$('m').style.display='none';syOut()">تسجيل الخروج</button><button style="width:100%" onclick="$('m').style.display='none'">إغلاق</button>`)}
 
 /* ---------- سجل التدقيق (للمالك والمحاسب) ---------- */
-const AUDT={sales:'بيع',stock:'مخزون',vouchers:'سند',expenses:'مصروف',damages:'تالف',journals:'قيد',opening_bals:'رصيد افتتاحي',box_transfers:'تحويل صندوق',box_deposits:'إيداع/سحب',box_counts:'جرد صندوق',numbers:'ترقيم',subscription:'الاشتراك'};
-const AUDA={add:'إضافة',edit:'تعديل',cancel:'إلغاء',fixno:'تثبيت رقم مؤقت',sub:'اشتراك'};
+const AUDT={sales:'بيع',stock:'مخزون',vouchers:'سند',expenses:'مصروف',damages:'تالف',journals:'قيد',opening_bals:'رصيد افتتاحي',box_transfers:'تحويل صندوق',box_deposits:'إيداع/سحب',box_counts:'جرد صندوق',numbers:'ترقيم',subscription:'الاشتراك',members:'المستخدمون'};
+const AUDA={add:'إضافة',edit:'تعديل',cancel:'إلغاء',fixno:'تثبيت رقم مؤقت',sub:'اشتراك',mem_add:'إضافة مستخدم',mem_del:'إزالة مستخدم',mem_role:'تغيير دور',inv_send:'إرسال دعوة',inv_accept:'قبول دعوة',inv_reject:'رفض دعوة',inv_cancel:'إلغاء دعوة',pwreset:'إعادة تعيين كلمة المرور',pwchange:'تغيير كلمة المرور'};
 let AUD={rows:[],ppl:{}};
 function vAudit(){if(!SY.on||!['owner','accountant'].includes(SY.role))return'<h1>سجل التدقيق</h1><div class="card">للمالك والمحاسب فقط</div>';setTimeout(()=>syAudLoad(0),0);
  return`<h1>سجل التدقيق</h1><div class="card mut" style="font-size:13px;line-height:1.8">كل عملية تصل للخادم تُسجَّل هنا تلقائياً: من أضافها أو عدّلها أو ألغاها ومتى (بتوقيت الرياض). لا يمكن تعديل هذا السجل ولا حذفه.</div><div class="card" id="aud_l">جاري التحميل...</div><button class="alt" id="aud_m" style="width:100%;display:none" onclick="syAudLoad(1)">عرض المزيد</button>`}
@@ -1496,15 +1557,38 @@ async function pltSet(i,act){const o=PLT.orgs[i];if(!o)return;const x=$('po_x'),
  if(act=='stop')ask('إيقاف اشتراك «'+esc(o.name)+'» الآن؟ تصبح المنشأة للعرض والتصدير فقط حتى التجديد.',run);else run()}
 
 /* ---------- شاشة المستخدمين (للمالك) ---------- */
-function vUsers(){if(SY.role!='owner')return'<h1>المستخدمون</h1><div class="card">للمالك فقط</div>';setTimeout(syUsersLoad,0);
- return`<h1>المستخدمون</h1><div class="card"><b>إضافة مستخدم</b><small class="mut" style="display:block;margin:4px 0">يُنشئ المستخدم حسابه أولاً من شاشة «حساب جديد» ثم تضيفه هنا بنفس الإيميل.</small>
- <label>الإيميل</label><input id="us_e" type="email" dir="ltr" style="text-align:left" inputmode="email"><label>الاسم</label><input id="us_n"><label>الدور</label><select id="us_r"><option value="dallal">دلال (يسجّل ويعدّل عمليته في نفس اليوم)</option><option value="accountant">محاسب (عرض فقط)</option><option value="owner">مالك (كل الصلاحيات)</option></select>
- <div id="us_x" class="neg" style="margin:6px 0;display:none"></div><button style="width:100%;margin-top:8px" onclick="syAddUser()">إضافة</button></div><h2>المستخدمون الحاليون</h2><div class="card" id="us_l">جاري التحميل...</div>`}
+function vUsers(){if(SY.role!='owner')return'<h1>المستخدمون</h1><div class="card">للمالك فقط</div>';setTimeout(syUsersLoad,0);const v=SY.v70;
+ return`<h1>المستخدمون</h1><div class="card"><b>إضافة مستخدم</b><small class="mut" style="display:block;margin:4px 0;line-height:1.7">${v?'إذا كان الإيميل جديداً يُنشأ له حساب بكلمة المرور المؤقتة ويغيّرها عند أول دخول، وإذا كان لديه حساب تصله دعوة يقبلها أو يرفضها عند دخوله.':'يُنشئ المستخدم حسابه أولاً من شاشة «حساب جديد» ثم تضيفه هنا بنفس الإيميل.'}</small>
+ <label>الإيميل</label><input id="us_e" type="email" dir="ltr" style="text-align:left" inputmode="email" autocomplete="off"><label>الاسم</label><input id="us_n" maxlength="60"><label>الدور</label><select id="us_r"><option value="dallal">موظف (يسجّل البيع والمشتريات ويعدّل عمليته في نفس اليوم)</option><option value="accountant">محاسب (عرض فقط)</option><option value="owner">مالك (كل الصلاحيات)</option></select>
+ ${v?`<label>كلمة مرور مؤقتة (8 أحرف على الأقل، فيها أرقام وحروف)</label><div style="display:flex;gap:6px"><input id="us_p" dir="ltr" style="text-align:left;flex:1" autocomplete="off" spellcheck="false"><button class="alt sm" onclick="$('us_p').value=pwGen()">توليد</button></div>`:''}
+ <div id="us_x" class="neg" style="margin:6px 0;display:none"></div><div id="us_ok" class="pos" style="margin:6px 0;display:none;line-height:1.7"></div><button style="width:100%;margin-top:8px" id="us_b" onclick="syAddUser()">${v?'إضافة':'إضافة'}</button></div><h2>المستخدمون الحاليون</h2><div class="card" id="us_l">جاري التحميل...</div>${v?'<h2>بانتظار القبول</h2><div class="card" id="us_i">جاري التحميل...</div>':''}`}
+// كلمة مرور مؤقتة عشوائية (بدون حروف متشابهة)، فيها حرف ورقم دائماً
+function pwGen(){const A='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ',N='23456789',all=A+N,r=new Uint32Array(10);crypto.getRandomValues(r);
+ const c=[...r].map((x,i)=>i==0?A[x%A.length]:i==1?N[x%N.length]:all[x%all.length]);for(let i=c.length-1;i>0;i--){const j=r[i]%(i+1);[c[i],c[j]]=[c[j],c[i]]}return c.join('')}
 async function syUsersLoad(){const e=$('us_l');if(!e)return;try{const L=await sbq('/rest/v1/rpc/list_members',{m:'POST',b:{o:SY.org}});SY.mem=L;
- e.innerHTML=L.length?L.map((m,i)=>`<div class="li" style="align-items:center"><div><b>${esc(m.display_name||'—')}</b><small dir="ltr" style="display:block;text-align:right">${esc(m.email)}</small></div><span style="display:flex;gap:6px;align-items:center"><select onchange="syRoleSet(${i},this.value)" ${m.user_id==SY.uid?'disabled':''}>${['owner','dallal','accountant'].map(r=>`<option value="${r}" ${m.role==r?'selected':''}>${RN[r]}</option>`).join('')}</select>${m.user_id==SY.uid?'':`<button class="x" onclick="syDelUser(${i})">×</button>`}</span></div>`).join(''):'لا يوجد'}catch(x){e.innerHTML='<span class="neg">'+esc(syErr(x))+'</span>'}}
-async function syAddUser(){const em=$('us_e').value.trim(),nm=$('us_n').value.trim(),r=$('us_r').value,x=$('us_x');x.style.display='none';if(!em||!nm){x.textContent='اكتب الإيميل والاسم';x.style.display='block';return}
- try{await sbq('/rest/v1/rpc/add_member',{m:'POST',b:{o:SY.org,em,r,who:nm}});toast('تمت الإضافة ✓');$('us_e').value='';$('us_n').value='';syUsersLoad()}catch(e){x.textContent=syErr(e);x.style.display='block'}}
-async function syRoleSet(i,r){const m=(SY.mem||[])[i];if(!m)return;try{await sbq('/rest/v1/rpc/add_member',{m:'POST',b:{o:SY.org,em:m.email,r,who:m.display_name||null}});toast('تم تغيير الدور ✓')}catch(e){toast(syErr(e))}syUsersLoad()}
+ const me=L.find(m=>m.user_id==SY.uid)||{},fnd=!!me.founder;SY.founder=fnd;
+ e.innerHTML=L.length?L.map((m,i)=>{const self=m.user_id==SY.uid,lock=self||m.founder||(m.role=='owner'&&!fnd&&SY.v70);
+  return`<div class="li" style="align-items:center;flex-wrap:wrap;gap:6px"><div style="flex:1;min-width:150px"><b>${esc(m.display_name||'—')}</b>${m.founder?' <span class="pos" style="font-size:12px">· المؤسس</span>':''}${self?' <span class="mut" style="font-size:12px">· أنت</span>':''}<small dir="ltr" style="display:block;text-align:right">${esc(m.email)}</small></div><span style="display:flex;gap:6px;align-items:center"><select onchange="syRoleSet(${i},this.value)" ${self||m.founder?'disabled':''}>${['owner','dallal','accountant'].map(r=>`<option value="${r}" ${m.role==r?'selected':''}>${RN[r]}</option>`).join('')}</select>${SY.v70&&!lock?`<button class="alt sm" onclick="syPwReset(${i},0)" title="كلمة مرور مؤقتة">🔑</button>`:''}${lock?'':`<button class="x" onclick="syDelUser(${i})">×</button>`}</span></div>`}).join(''):'لا يوجد'}catch(x){e.innerHTML='<span class="neg">'+esc(syErr(x))+'</span>'}
+ if(SY.v70)syInvLoad()}
+async function syInvLoad(){const e=$('us_i');if(!e)return;try{const L=await sbq('/rest/v1/rpc/list_invites',{m:'POST',b:{o:SY.org}})||[];SY.invs=L;
+ e.innerHTML=L.length?L.map((v,i)=>`<div class="li" style="align-items:center;flex-wrap:wrap;gap:6px"><div style="flex:1;min-width:150px"><b>${esc(v.display_name||'—')}</b> <small class="mut">· ${RN[v.role]||''}</small><small dir="ltr" style="display:block;text-align:right">${esc(v.email)}</small></div><span style="display:flex;gap:6px"><button class="alt sm" onclick="syPwReset(${i},1)" title="كلمة مرور مؤقتة">🔑</button><button class="x" onclick="syInvCancel(${i})">×</button></span></div>`).join(''):'<span class="mut">لا توجد دعوات معلّقة</span>'}catch(x){e.innerHTML='<span class="neg">'+esc(syErr(x))+'</span>'}}
+// دالة الخادم tj-admin (Edge Function): إنشاء الحساب وإعادة تعيين كلمة المرور بمفتاح الخدمة الموجود في Supabase فقط
+async function syAdmin(b){try{return await sbq('/functions/v1/tj-admin',{m:'POST',b})}
+ catch(e){if(e.offline)throw e;if(e.st==404&&!(e.j&&e.j.msg))throw{msg:'دالة الخادم tj-admin غير منشورة بعد في Supabase (راجع دليل النشر)'};if(e.j&&e.j.msg)throw{msg:e.j.msg};throw e}}
+async function syAddUser(){const em=$('us_e').value.trim(),nm=$('us_n').value.trim(),r=$('us_r').value,x=$('us_x'),ok=$('us_ok');x.style.display='none';if(ok)ok.style.display='none';
+ const bad=m=>{x.textContent=m;x.style.display='block'};if(!em||!nm)return bad('اكتب الإيميل والاسم');
+ if(!SY.v70){try{await sbq('/rest/v1/rpc/add_member',{m:'POST',b:{o:SY.org,em,r,who:nm}});toast('تمت الإضافة ✓');$('us_e').value='';$('us_n').value='';syUsersLoad()}catch(e){bad(syErr(e))}return}
+ const pw=$('us_p').value;if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return bad('الإيميل غير صحيح');if(pwBad(pw))return bad('كلمة المرور المؤقتة: 8 أحرف على الأقل وفيها أرقام وحروف');
+ const b=$('us_b');b.disabled=true;
+ try{const j=await syAdmin({action:'add',org:SY.org,email:em,name:nm,role:r,password:pw});
+  ok.innerHTML=esc(j&&j.msg||'تم إرسال الدعوة')+'<br><b>أعطِ المستخدم:</b> الإيميل <span dir="ltr">'+esc(em)+'</span> وكلمة المرور المؤقتة <span dir="ltr">'+esc(pw)+'</span> (إذا كان حسابه جديداً).';ok.style.display='block';
+  $('us_e').value='';$('us_n').value='';$('us_p').value='';syUsersLoad()}catch(e){bad(syErr(e))}finally{b.disabled=false}}
+function syPwReset(i,inv){const m=(inv?SY.invs:SY.mem||[])[i];if(!m)return;const pw=pwGen();
+ mBox(`<b>كلمة مرور مؤقتة لـ ${esc(m.display_name||m.email)}</b><small class="mut" style="display:block;margin:6px 0;line-height:1.7">سيُطلب منه تغييرها عند دخوله التالي. لا تُرسلها إلا له.</small><input id="rp_p" dir="ltr" style="text-align:left" value="${esc(pw)}" autocomplete="off" spellcheck="false"><div id="rp_x" class="neg" style="display:none;margin:6px 0"></div><div id="rp_ok" class="pos" style="display:none;margin:6px 0;line-height:1.7"></div><button style="width:100%;margin-top:8px" id="rp_b" onclick="syPwReset2('${esc(m.user_id||'')}')">تعيين</button><button class="alt" style="width:100%;margin-top:8px" onclick="$('m').style.display='none'">إغلاق</button>`)}
+async function syPwReset2(u){const pw=$('rp_p').value,x=$('rp_x'),ok=$('rp_ok'),b=$('rp_b');x.style.display='none';if(pwBad(pw)){x.textContent='كلمة المرور المؤقتة: 8 أحرف على الأقل وفيها أرقام وحروف';x.style.display='block';return}
+ b.disabled=true;try{const j=await syAdmin({action:'reset',org:SY.org,user:u,password:pw});ok.textContent=j&&j.msg||'تم';ok.style.display='block';b.style.display='none';$('rp_p').readOnly=true}catch(e){b.disabled=false;x.textContent=syErr(e);x.style.display='block'}}
+function syInvCancel(i){const v=(SY.invs||[])[i];if(!v)return;ask('إلغاء دعوة «'+esc(v.display_name||v.email)+'»؟',async()=>{try{await sbq('/rest/v1/rpc/cancel_invite',{m:'POST',b:{o:SY.org,i:v.id}});toast('تم إلغاء الدعوة')}catch(e){toast(syErr(e))}syUsersLoad()})}
+async function syRoleSet(i,r){const m=(SY.mem||[])[i];if(!m)return;try{if(SY.v70)await sbq('/rest/v1/rpc/set_member_role',{m:'POST',b:{o:SY.org,u:m.user_id,r}});else await sbq('/rest/v1/rpc/add_member',{m:'POST',b:{o:SY.org,em:m.email,r,who:m.display_name||null}});toast('تم تغيير الدور ✓')}catch(e){toast(syErr(e))}syUsersLoad()}
 function syDelUser(i){const m=(SY.mem||[])[i];if(!m)return;ask('إزالة «'+esc(m.display_name||m.email)+'» من المنشأة؟ لن يستطيع الدخول بعد ذلك، وتبقى عملياته القديمة.',async()=>{try{await sbq('/rest/v1/rpc/remove_member',{m:'POST',b:{o:SY.org,u:m.user_id}});toast('تمت الإزالة ✓')}catch(e){toast(syErr(e))}syUsersLoad()})}
 save();render();
 if(SS)syBoot();else auLogin('in');

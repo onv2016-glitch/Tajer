@@ -61,7 +61,8 @@ with sync_playwright() as pw:
     ck('الدلال لا يرى المستخدمين ولا الرصيد الافتتاحي',not d.evaluate("SC.some(s=>s.id=='ob')||SC.find(s=>s.id=='set').subs.some(x=>x[0]=='sus')"))
     d.evaluate("go('sus')");ck('الدلال لا يدخل شاشة المستخدمين',d.evaluate("tab")!='sus')
     d.evaluate("go('ob')");ck('الدلال لا يدخل الرصيد الافتتاحي',d.evaluate("tab")!='ob')
-    ck('الدلال يرى التقارير (الأرباح)',d.evaluate("SC.some(s=>s.id=='rep')&&syCan('rep')"))
+    # v70: «الدلال» صار «الموظف» ولا يرى التقارير والأرباح (طلب المالك في v70؛ كان يراها حتى v69)
+    ck('الموظف لا يرى التقارير (الأرباح) — v70',d.evaluate("!SC.some(s=>s.id=='rep')&&!syCan('rep')"))
     # الدلال يضيف بيعة
     d.evaluate("S.sales.push({id:uid(),inv:S.n.i++,d:iso(new Date()),shop:S.shops[0]||'ع',off:S.offs[0]||'م',item:'خيار',q:5,b:2,s:3,bt:1,x:0});save()");d.wait_for_timeout(2500)
     mine=d.evaluate("S.sales[S.sales.length-1].id")
