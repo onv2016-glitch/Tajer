@@ -166,4 +166,49 @@ select t.run('أسماء الأعضاء للمحاسب', :'C', format($q$select 
 select t.run('الدلال لا يطلب أسماء التدقيق', :'D', format($q$select * from audit_people(%L)$q$, :'oa'), 'fail');
 select t.run('الغريب لا يطلب أسماء التدقيق', :'E', format($q$select * from audit_people(%L)$q$, :'oa'), 'fail');
 select t.run('anon لا يحجز أرقاماً', null, format($q$select reserve_nos(%L,'i',10)$q$, :'oa'), 'fail');
+
+-- ========== 4) الدوال الداخلية لا تُستدعى مباشرة (ثغرة: execute التلقائي في Supabase) ==========
+select t.run('المحاسب لا ينفّذ apply_temp_no (تغيير فاتورة 5 إلى 999)', :'C', format($q$select apply_temp_no(%L,'i',5,999)$q$, :'oa'), 'fail');
+select t.run('الدلال لا ينفّذ apply_temp_no مباشرة', :'D', format($q$select apply_temp_no(%L,'i',5,999)$q$, :'oa'), 'fail');
+select t.run('حتى المالك لا ينفّذ apply_temp_no مباشرة', :'O', format($q$select apply_temp_no(%L,'i',5,999)$q$, :'oa'), 'fail');
+select t.run('الغريب لا ينفّذ apply_temp_no', :'E', format($q$select apply_temp_no(%L,'i',5,999)$q$, :'oa'), 'fail');
+select t.chk('...وفاتورة 5 بقيت 5', (select rec->>'inv' from sales where app_id = 'old5') = '5');
+select t.run('المحاسب لا ينفّذ max_used_no', :'C', format($q$select max_used_no(%L,'i')$q$, :'oa'), 'fail');
+select t.run('الدلال لا ينفّذ max_used_no', :'D', format($q$select max_used_no(%L,'i')$q$, :'oa'), 'fail');
+select t.run('الغريب لا ينفّذ max_used_no على منشأة غيره', :'E', format($q$select max_used_no(%L,'i')$q$, :'oa'), 'fail');
+select t.run('الدلال لا ينفّذ tmp_txt', :'D', $q$select tmp_txt(-1)$q$, 'fail');
+select t.run('الدلال لا ينفّذ دوال المشغّلات مباشرة', :'D', $q$select enforce_pin()$q$, 'fail');
+-- طبقة الحماية الثانية داخل الدالة نفسها (لو أُعطيت execute بالخطأ مستقبلاً)
+grant execute on function apply_temp_no(uuid, text, bigint, bigint), max_used_no(uuid, text) to authenticated;
+select t.run('طبقة ثانية: المحاسب مرفوض داخل apply_temp_no حتى لو مُنح execute', :'C', format($q$select apply_temp_no(%L,'i',5,999)$q$, :'oa'), 'fail');
+select t.run('طبقة ثانية: الدلال لا يثبّت رقماً غير موجود في temp_nos', :'D', format($q$select apply_temp_no(%L,'i',5,999)$q$, :'oa'), 'fail');
+select t.run('طبقة ثانية: المحاسب مرفوض داخل max_used_no', :'C', format($q$select max_used_no(%L,'i')$q$, :'oa'), 'fail');
+revoke execute on function apply_temp_no(uuid, text, bigint, bigint), max_used_no(uuid, text) from authenticated;
+select t.chk('...وفاتورة 5 ما زالت 5', (select rec->>'inv' from sales where app_id = 'old5') = '5');
+-- الدوال المقصودة ما زالت تعمل (وتستدعي الداخلية بصلاحية مالكها)
+select t.run('reserve_nos ما زالت تعمل للدلال', :'D', format($q$select reserve_nos(%L,'q',10)$q$, :'oa'));
+select t.run('fix_temp_nos ما زالت تعمل للدلال (تستدعي apply_temp_no داخلياً)', :'D', format($q$
+  insert into sales(org_id,app_id,rec) values (%1$L,'40','{"id":40,"inv":-100020,"d":"2026-12-10","shop":"ع","q":1,"s":1,"b":1}');
+  select fix_temp_nos(%1$L,'i','{-100020}')$q$, :'oa'));
+select t.chk('...والسجل أخذ رقمه النهائي', (select (rec->>'inv')::bigint = (select val from temp_nos where tmp = -100020) and (rec->>'inv')::bigint > 0 from sales where app_id = '40'));
+select t.run('المالك أيضاً يثبّت ويحجز', :'O', format($q$select fix_temp_nos(%L,'j','{-100021}'), reserve_nos(%L,'j',10)$q$, :'oa', :'oa'));
+
+-- ========== 5) مراجعة شاملة: من ينفّذ ماذا في public ==========
+-- القائمة المسموحة لـ authenticated (أي دالة أخرى = فشل الاختبار حتى نراجعها)
+select t.chk('authenticated ينفّذ فقط القائمة المقصودة',
+  (select coalesce(string_agg(p.proname, ',' order by p.proname), '') from pg_proc p
+    where p.pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute'))
+  = 'add_member,audit_people,create_org,fix_temp_nos,jn,list_members,my_role,next_no,remove_member,reserve_nos,riyadh_today,set_counter',
+  (select string_agg(p.proname, ',' order by p.proname) from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute')));
+select t.chk('anon لا ينفّذ أي دالة في public',
+  not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')),
+  (select string_agg(p.proname, ',') from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')));
+select t.chk('كل دالة security definer متاحة لـ authenticated تفحص الدور بنفسها',
+  not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef
+    and has_function_privilege('authenticated', p.oid, 'execute')
+    and p.proname not in ('my_role')                        -- ترجع دور المستخدم نفسه فقط
+    and p.prosrc !~ 'my_role\(' and p.prosrc !~ 'auth\.uid\(\)'),
+  'يوجد دالة definer بلا فحص');
+select t.chk('temp_nos: authenticated قراءة فقط', has_table_privilege('authenticated','temp_nos','select') and not has_table_privilege('authenticated','temp_nos','insert') and not has_table_privilege('authenticated','temp_nos','update') and not has_table_privilege('authenticated','temp_nos','delete') and not has_table_privilege('anon','temp_nos','select'));
+select t.chk('المشغّلات ما زالت تعمل بعد سحب execute (created_by + سجل التدقيق)', (select created_by = :'D' from sales where app_id = '40') and exists (select 1 from audit_log where ref = '40' and action = 'add'));
 select 'done';

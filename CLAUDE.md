@@ -49,6 +49,7 @@
 - الجداول: `orgs, members(role: owner|dallal|accountant), org_settings, parties, pins, drafts, counters, audit_log` + جداول العمليات العشرة. كلها RLS. دوال: `create_org, add_member, remove_member, list_members, my_role, next_no, set_counter, riyadh_today`.
 - مشغّلات: `row_prep` (created_by/at، updated_*، واستخراج `d`/`x` من `rec`)، `enforce_pin` (يرفض الكتابة داخل أشهر مثبّتة)، `audit_op` (سجل تدقيق `audit_log` لا يُعدَّل ولا يُحذف)، `keep_one_owner` (لا تبقى المنشأة بلا مالك). لا توجد صلاحية حذف على جداول العمليات (الإلغاء `x:1` فقط). سياسات التحديث: المالك أي سجل؛ الدلال سجله هو فقط وفي نفس يوم الرياض (`created_at` بتوقيت Asia/Riyadh)؛ المحاسب لا يكتب. `opening_bals` للمالك فقط.
 - v68: `reserve_nos(o,k,n,fl)` يحجز مجموعة تبدأ بعد max(العدّاد، أكبر رقم في السجلات `max_used_no`، رقم الجهاز `fl`) — العدّاد لا ينزل. `fix_temp_nos(o,k,tmps[],fl)` + جدول `temp_nos` يثبّت المؤقت (security definer: يعمل في أي يوم ويتجاوز قفل الشهر عبر `tj.fixno` فقط لتغيير الرقم) ويكتب `fixno` في `audit_log`. `audit_log` صار يقرؤه **المالك والمحاسب فقط**. `next_no` القديمة باقية ولا يستخدمها العميل.
+- **صلاحيات execute:** Supabase يعطي anon و authenticated صلاحية execute تلقائياً على كل دالة جديدة في public. لذلك كل patch يسحبها صراحةً (`revoke ... from public, anon, authenticated`) ثم يمنح فقط ما يستدعيه التطبيق مباشرة. الدوال الداخلية (`apply_temp_no`, `max_used_no`, `tmp_txt`) ودوال المشغّلات بلا execute لأحد، وكل دالة security definer متاحة تفحص الدور بنفسها. القائمة المسموحة يفحصها `tests_v68.sql` (قسم 5): أي دالة جديدة متاحة لـ authenticated تُفشل الاختبار حتى تُضاف للقائمة عن قصد.
 - إعدادات Supabase Auth: **Confirm email مطفأ**. التسجيل مفتوح (أي أحد يقدر ينشئ حساباً لكنه لا يرى شيئاً بدون عضوية).
 
 ## 6) خارطة الطريق (بالأولوية)
@@ -66,7 +67,7 @@
 
 ## 9) الاختبارات (`tests/`)
 المتطلبات: Python 3 + `playwright` (+ `playwright install chromium`)، Postgres 14+ (apt)، `pillow` غير لازم. شغّل: `bash tests/run_all.sh` (يجهّز Postgres مؤقتاً في /tmp ويشغّل محاكي Supabase `tests/mock/sbmock.py` — يحاكي Auth وPostgREST فوق Postgres حقيقي بنفس المخطط وسياسات RLS).
-- `sql/tests.sql` اختبارات RLS والصلاحيات والمشغّلات (المتوقع: كلها ناجحة، 81). `sql/tests_v68.sql` الحجز والتثبيت وسجل التدقيق (67، على قاعدة فيها patch v68).
+- `sql/tests.sql` اختبارات RLS والصلاحيات والمشغّلات (المتوقع: كلها ناجحة، 81). `sql/tests_v68.sql` الحجز والتثبيت وسجل التدقيق وصلاحيات execute لكل دوال public (90، على قاعدة فيها patch v68). `prelude.sql` يحاكي منح Supabase التلقائي (`alter default privileges` لـ anon و authenticated).
 - `xss.py` حقن نصوص خبيثة (المتوقع `HITS []`) · `fuzz.py N` بيانات عشوائية والثوابت المحاسبية (المتوقع ≤ فشل 0.01 قليل) · `ov.py` الرصيد السالب · `misc.py`, `ctl.py`, `ux.py` متفرقات الواجهة · `t65.py` النوافذ المتعددة والتعارض · `t66.py` التالف والاستعادة · `t67.py` (48 اختباراً: دخول/رفع/ثلاثة أدوار/أوفلاين) · `t67b.py` (16: جهازان/تجديد الجلسة/أوفلاين/إعدادات) · `t67c.py` (8: إدارة المستخدمين) · `t67x.py` XSS في المستخدمين · `t68.py` (49: الترقيم الموحّد، الرقم المؤقت بدون اتصال وتثبيته، الخادم بدون patch، سجل التدقيق).
 - ملاحظة: الاختبارات التي تعيّن `S=` يدوياً تضبط `S._rev=revNow()`. ما تحتاج اتصالاً بالإنترنت لأي اختبار (cdnjs محجوب أحياناً ولا يؤثر).
 - `tests/verify_live.sh` يقارن ملفات المستودع ببصمات النسخة المسلَّمة (`docs/SHA256SUMS-live.txt`، النسخة 68).

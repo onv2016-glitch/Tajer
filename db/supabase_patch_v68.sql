@@ -25,6 +25,8 @@ create or replace function max_used_no(o uuid, k text) returns bigint
 language plpgsql stable security definer set search_path = public as $$
 declare v bigint;
 begin
+  -- دالة داخلية (لا execute لأي مستخدم)، والفحص هنا طبقة حماية ثانية
+  if coalesce(my_role(o)::text, '') not in ('owner', 'dallal') then raise exception 'غير مسموح' using errcode = '42501'; end if;
   if k = 'i' then select max(jn(rec ->> 'inv')) into v from sales where org_id = o;
   elsif k = 'd' then select max(jn(rec ->> 'no')) into v from stock where org_id = o;
   elsif k = 'p' then select max(jn(rec ->> 'pi')) into v from stock where org_id = o;
@@ -96,6 +98,12 @@ create or replace function apply_temp_no(o uuid, k text, t bigint, v bigint) ret
 language plpgsql security definer set search_path = public as $$
 declare tt text := tmp_txt(t); vs text := v::text; ts text := t::text;
 begin
+  -- دالة داخلية تُستدعى فقط من fix_temp_nos (لا execute لأي مستخدم)، والفحص هنا طبقة حماية ثانية
+  if coalesce(my_role(o)::text, '') not in ('owner', 'dallal') then raise exception 'غير مسموح' using errcode = '42501'; end if;
+  if t is null or t >= 0 or v is null or v <= 0
+     or not exists (select 1 from temp_nos m where m.org_id = o and m.k = apply_temp_no.k and m.tmp = t and m.val = v) then
+    raise exception 'تثبيت غير صالح';
+  end if;
   perform set_config('tj.fixno', '1', true);
   if k = 'i' then
     update sales set rec = jsonb_set(rec, '{inv}', to_jsonb(v)) where org_id = o and rec ->> 'inv' = ts;
@@ -170,8 +178,14 @@ begin
 end $$;
 
 -- ---------- الامتيازات ----------
+-- ملاحظة: Supabase يعطي anon و authenticated صلاحية execute تلقائياً على كل دالة جديدة في public،
+-- لذلك نسحبها صراحة من الجميع ثم نعطي authenticated فقط ما يُستدعى مباشرة من التطبيق.
 revoke execute on function jn(text), max_used_no(uuid, text), reserve_nos(uuid, text, int, bigint),
   tmp_txt(bigint), apply_temp_no(uuid, text, bigint, bigint), fix_temp_nos(uuid, text, bigint[], bigint),
-  audit_people(uuid) from public, anon;
-grant execute on function jn(text), tmp_txt(bigint), reserve_nos(uuid, text, int, bigint),
-  fix_temp_nos(uuid, text, bigint[], bigint), audit_people(uuid) to authenticated;
+  audit_people(uuid) from public, anon, authenticated;
+-- دوال المشغّلات لا تحتاج execute لمن يكتب في الجدول (تُفحص عند إنشاء المشغّل فقط)
+revoke execute on function row_prep(), enforce_pin(), audit_op(), audit_stamp(), keep_one_owner()
+  from public, anon, authenticated;
+-- ما يستدعيه التطبيق مباشرة (كلها تفحص الدور بنفسها)، و jn لأنها داخل فهارس جداول العمليات
+grant execute on function reserve_nos(uuid, text, int, bigint), fix_temp_nos(uuid, text, bigint[], bigint),
+  audit_people(uuid), jn(text) to authenticated;
