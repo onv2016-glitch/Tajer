@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>التاجر الحر</title>
-<meta name="theme-color" content="#1f7a3f">
+<meta name="theme-color" content="#14284b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
@@ -151,7 +151,7 @@ const SC=[
  {id:'set',t:'الأصناف والإعدادات',ic:'set',c:'k',subs:[['set','الأصناف والصلاحية'],['sct','العملاء والموردين'],['sme','بياناتي والمظهر'],['sbk','النسخ الاحتياطي']]}
 ];
 const SEC_OF={inv:'inv',ilog:'inv',shp:'acc',off:'acc',sti:'stk',sdy:'stk',stk:'stk',sld:'stk',dmg:'stk',sls:'inv',vch:'vch',vs:'vch',vq:'vch',jrn:'vch',cus:'vch',box:'box',bnk:'box',bex:'box',rep:'rep',rmv:'rep',rpn:'rep',rall:'rep',log:'log',ob:'ob',set:'set',sct:'set',sme:'set',sbk:'set',sus:'set'};
-let LSUB={},PV=[];const VER='2026-12-08 · 67b';
+let LSUB={},PV=[];const VER='2026-12-12 · 67c';
 let NVS=[],PBK=0,LEAVING=0;
 function go(t,nopush){if(!syCan(t)){toast('غير متاح لحسابك');return}const t0=tab,sm=t0!=t&&SEC_OF[t0]&&SEC_OF[t0]==SEC_OF[t];if(t!=tab&&!nopush&&!PBK&&!sm){NVS.push(tab);if(NVS.length>30)NVS.shift()}if(t!=tab){po=0;QS='';vp='';DQ='';DP='all';DYD=''}tab=t;sel=null;if(t=='rpn'&&pt!='month'){pt='month';po=0}if(t!='inv')LI=null;if(t!='sti')LS=null;const c=SEC_OF[t];if(c)LSUB[c]=t;render();try{if(!nopush){if(sm)history.replaceState({t},'');else history.pushState({t},'')}window.scrollTo(0,0)}catch(e){}}
 try{window.addEventListener('popstate',e=>{const t=e.state&&e.state.t||'home';if(LEAVING){LEAVING=0;go(t,1);return}if(t!=tab&&dirtyForm()){try{history.pushState({t:tab},'')}catch(x){}leaveAsk(()=>{LEAVING=1;history.back()});return}go(t,1)});history.replaceState({t:'home'},'')}catch(e){}
@@ -1079,8 +1079,8 @@ document.addEventListener('touchmove',e=>{if(!TOK)return;const c=e.touches[0],dx
  if(ok){if(PVJ!=j){pvMake(SI.B[j]);PVJ=j}const p=document.getElementById('pv');if(p){p.style.transition='none';p.style.transform=`translateX(${x-sg*W}px)`}}else{pvDrop()}},{passive:true});
 document.addEventListener('touchend',e=>{if(!TOK){swClean();return}TOK=0;if(!DRG){swClean();return}DRG=0;const c=e.changedTouches[0],dx=c.clientX-TX,j=SI.i+(dx>0?1:-1),ok=j>=0&&j<SI.B.length,v=Math.abs(dx)/Math.max(1,Date.now()-TT);if(ok&&(Math.abs(dx)>innerWidth*.35||(v>.6&&Math.abs(dx)>60)))swCommit(SI.B,j,dx>0?1:-1);else swBack()},{passive:true});
 document.addEventListener('touchcancel',()=>{if(DRG){DRG=0;TOK=0;swBack()}else swClean()},{passive:true})}catch(e){}
-let UI={st:'a',th:'auto',sw:1};try{UI=Object.assign(UI,JSON.parse(localStorage.getItem('hisbat_ui')||'{}'))}catch(e){}
-function uiApply(){const r=document.documentElement;if(!r||!r.setAttribute)return;r.setAttribute('data-style',UI.st=='b'?'b':'a');if(UI.th=='dark'||UI.th=='light')r.setAttribute('data-theme',UI.th);else r.removeAttribute('data-theme');try{const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',UI.st=='b'?'#14284b':'#1f7a3f')}catch(e){}}
+let UI={st:'b',th:'auto',sw:1};try{UI=Object.assign(UI,JSON.parse(localStorage.getItem('hisbat_ui')||'{}'))}catch(e){}
+function uiApply(){const r=document.documentElement;if(!r||!r.setAttribute)return;r.setAttribute('data-style',UI.st=='a'?'a':'b');if(UI.th=='dark'||UI.th=='light')r.setAttribute('data-theme',UI.th);else r.removeAttribute('data-theme');try{const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',UI.st=='a'?'#1f7a3f':'#14284b')}catch(e){}}
 function uiSet(k,v){UI[k]=v;try{localStorage.setItem('hisbat_ui',JSON.stringify(UI))}catch(e){}uiApply();render()}
 uiApply();
 const vUi=()=>`<h1>المظهر</h1><div class="card"><b>التصميم</b><div class="row" style="margin-top:10px"><button class="sty ${UI.st!='b'?'on':''}" onclick="uiSet('st','a')"><div class="mini" style="background:#f3f6f0;border:1px solid #dce4d8"><i style="background:#fbdcc0"></i><i style="background:#cfe3f8"></i><i style="background:#fbeeb8"></i></div>الأخضر الهادئ</button><button class="sty ${UI.st=='b'?'on':''}" onclick="uiSet('st','b')"><div class="mini" style="background:#14284b"><i style="background:linear-gradient(155deg,#f08c2b,#c25f0b)"></i><i style="background:linear-gradient(155deg,#3b82f0,#1f56b8)"></i><i style="background:linear-gradient(155deg,#e8b422,#b0840c)"></i></div>الكحلي والذهبي</button></div><label>الإضاءة</label><div class="seg">${[['auto','تلقائي'],['light','فاتح'],['dark','داكن']].map(([k,l])=>`<button class="${UI.th==k?'on':''}" onclick="uiSet('th','${k}')">${l}</button>`).join('')}</div><label>التنقل بالسحب بين التبويبات</label><div class="seg"><button class="${UI.sw!==0?'on':''}" onclick="uiSet('sw',1)">تشغيل</button><button class="${UI.sw===0?'on':''}" onclick="uiSet('sw',0)">إيقاف</button></div><small class="mut" style="display:block;margin-top:8px">السحب لا يعمل إذا كان في الصفحة كتابة غير محفوظة. المظهر والسحب يُحفظان على هذا الجهاز فقط.</small></div>`;
