@@ -1,0 +1,313 @@
+/* ===== الحساب والمزامنة مع Supabase (تسجيل دخول + أدوار + قاعدة بيانات) ===== */
+const SBC={url:window.__SBURL||'https://obvicsodrphqkvmqamgs.supabase.co',key:'sb_publishable_VvQQXVnEvpzF3fIr8IuTNw_8bazDvrE'};
+const SKEY='tj_sess',MKEY='tj_me',BKEY='tj_base',RN={owner:'المالك',dallal:'الدلال',accountant:'المحاسب'};
+const cj=o=>o===null||typeof o!='object'?JSON.stringify(o):Array.isArray(o)?'['+o.map(cj).join(',')+']':'{'+Object.keys(o).filter(k=>o[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+cj(o[k])).join(',')+'}';
+const fh=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)+s.length.toString(36)};
+const ch=o=>fh(cj(o));
+const OPT=[['sales','sales'],['stock','stock'],['vouchers','vch'],['expenses','exp'],['damages','dmg'],['journals','jr'],['opening_bals','ob'],['box_transfers','box.tr'],['box_deposits','box.dp'],['box_counts','box.cn']];
+const oget=p=>p.split('.').reduce((a,k)=>a[k],S),oset=(p,v)=>{const a=p.split('.'),l=a.pop();a.reduce((x,k)=>x[k],S)[l]=v};
+const DRK=[['draft','draft'],['dr','dr'],['sd','sd']];
+/* ---------- الترقيم الموحّد (v68) ----------
+ كل جهاز يحجز من الخادم 10 أرقام لكل نوع ويصرف منها حتى بدون اتصال (الفجوات مقبولة).
+ عند نفاد المحجوز بدون اتصال: رقم مؤقت سالب فريد للجهاز يظهر «مؤقت N – غير نهائي»، ولا يُرفع للخادم
+ قبل أن يُثبَّت برقم نهائي عبر fix_temp_nos (نفس المؤقت = نفس النهائي دائماً).
+ بدون حساب (SY.on=false) أو إذا لم يُشغَّل تحديث قاعدة البيانات v68: الترقيم المحلي القديم كما هو. */
+const PKEY='tj_nos',NK=['i','q','s','j','d','p'],NBLK=10;
+function poolGet(){let P=null;try{P=JSON.parse(localStorage.getItem(PKEY))}catch(e){}if(!P||typeof P!='object')P={};
+ if(!(P.dev>0))P.dev=1+Math.floor(Math.random()*8e10);P.seq=+P.seq||0;
+ if(P.org!==SY.org||P.uid!==SY.uid){P.org=SY.org;P.uid=SY.uid;P.p={};P.map={};delete P.v68}
+ P.p=P.p||{};P.map=P.map||{};return P}
+function poolPut(P){try{localStorage.setItem(PKEY,JSON.stringify(P))}catch(e){}}
+const poolLeft=(P,k)=>(P.p[k]||[]).reduce((s,r)=>s+Math.max(0,r[1]-r[0]+1),0);
+const syMiss=e=>!!e&&(e.code=='PGRST202'||e.code=='42883'||e.st==404);
+function takeNo(k){if(!SY.on||SY.role=='accountant'||SY.nr)return S.n[k]++;
+ const P=poolGet(),a=P.p[k]=(P.p[k]||[]).filter(r=>r[0]<=r[1]);let v;
+ if(a.length){v=a[0][0]++;S.n[k]=Math.max(S.n[k]||1,v+1)}
+ else{if(P.seq>=99999){P.dev=1+Math.floor(Math.random()*8e10);P.seq=0}v=-(P.dev*100000+(++P.seq))}
+ poolPut(P);setTimeout(syFill,0);return v}
+let FILL=null;
+function syFill(){if(!SY.on||SY.role=='accountant'||SY.off||!SY.org)return Promise.resolve();if(FILL)return FILL;
+ FILL=Promise.resolve().then(async()=>{try{for(const k of NK){if(poolLeft(poolGet(),k)>=4)continue;let last;
+   try{last=+(await sbq('/rest/v1/rpc/reserve_nos',{m:'POST',b:{o:SY.org,k,n:NBLK,fl:Math.max(0,(S.n[k]||1)-1)}}))}
+   catch(e){if(syMiss(e)){SY.nr=1;const P=poolGet();P.v68=0;poolPut(P);return}throw e}
+   if(!(last>0))continue;const P=poolGet();(P.p[k]=P.p[k]||[]).push([last-NBLK+1,last]);P.v68=1;SY.nr=0;poolPut(P)}}
+  catch(e){}}).finally(()=>{FILL=null});return FILL}
+// أين قد يوجد رقم مؤقت: [مسار S، الحقل، نوع الترقيم]
+const TF=[['sales','inv','i'],['stock','no','d'],['stock','pi','p'],['jr','no','j'],['vch','no',r=>r.k],['vch','si','i'],['vch','inv','i'],['vch','pi','p']];
+const TMPF={sales:['inv'],stock:['no','pi'],vouchers:['no','si','inv','pi'],journals:['no']},hasTmp=(t,r)=>!!TMPF[t]&&TMPF[t].some(f=>r[f]<0);
+function tmpScan(){const T={};TF.forEach(([p,f,k])=>(oget(p)||[]).forEach(r=>{if(r&&r[f]<0){const kk=typeof k=='function'?k(r):k;(T[kk]=T[kk]||new Set).add(+r[f])}}));return T}
+function tmpApply(M){let c=0;const rp=(o,f,k)=>{if(o&&o[f]<0&&M[k]&&M[k][o[f]]!=null){o[f]=M[k][o[f]];c++}};
+ TF.forEach(([p,f,k])=>(oget(p)||[]).forEach(r=>rp(r,f,typeof k=='function'?k(r):k)));
+ const tx=[];NK.forEach(k=>Object.keys(M[k]||{}).forEach(t=>tx.push([tmpTxt(+t),String(M[k][t])])));
+ S.vch.forEach(v=>{if(v&&v.note&&TMPRE.test(v.note))tx.forEach(([a,b])=>{if(v.note.includes(a)){v.note=v.note.split(a).join(b);c++}})});
+ if(LI&&LI.inv)LI.inv.forEach(x=>rp(x,'n','i'));if(LS&&LS.pis)LS.pis.forEach(x=>rp(x,'pi','p'));rp(SDN,'n','i');if(PNW&&PNW.lk){rp(PNW.lk,'inv','i');rp(PNW.lk,'si','i');rp(PNW.lk,'pi','p')}
+ return c}
+async function syFix(){const T=tmpScan(),ks=Object.keys(T);if(!ks.length)return 0;const P=poolGet(),M=P.map,done=[];
+ for(const k of ks){M[k]=M[k]||{};const need=[...T[k]].filter(t=>M[k][t]==null).sort((a,b)=>b-a);if(!need.length)continue;
+  let res=null;if(!SY.nr){try{res=await sbq('/rest/v1/rpc/fix_temp_nos',{m:'POST',b:{o:SY.org,k,tmps:need,fl:Math.max(0,(S.n[k]||1)-1)}})}
+   catch(e){if(e.offline||e.auth)throw e;if(syMiss(e)){SY.nr=1;P.v68=0}else continue}}
+  if(SY.nr){res={};need.forEach(t=>res[t]=S.n[k]++)}
+  need.forEach(t=>{const v=+(res||{})[t];if(v>0){M[k][t]=v;done.push(tmpTxt(t)+' ← '+v)}})}
+ poolPut(P);
+ // سجل وصل للخادم سابقاً بالرقم المؤقت: الخادم ثبّته بنفسه (fix_temp_nos)، فنعتبر النسخة المثبّتة متزامنة ولا نرسلها كتعديل
+ const pre=[];OPT.forEach(([t,p])=>{const B=SY.base[t]||{};(oget(p)||[]).forEach(r=>{if(hasTmp(t,r)&&B[String(r.id)]===ch(r))pre.push([t,r])})});
+ const c=tmpApply(M);if(!c)return 0;pre.forEach(([t,r])=>{if(!hasTmp(t,r))SY.base[t][String(r.id)]=ch(r)});syBaseSave();
+ if(done.length)lg('edit','تثبيت أرقام مؤقتة: '+done.join('، '));syNums();SY.quiet=1;try{save()}finally{SY.quiet=0}syRender();return c}
+function syRender(){const a=document.activeElement,busy=($('m')&&$('m').style.display=='flex')||($('cf')&&$('cf').style.display=='flex')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));if(!busy){try{render()}catch(e){}}else toast('تم تثبيت الأرقام المؤقتة بأرقام نهائية')}
+
+let SS=null;try{SS=JSON.parse(localStorage.getItem(SKEY))}catch(e){}
+Object.assign(SY,{org:null,role:null,name:'',uid:null,email:'',base:{},ts:{},busy:0,pt:null,off:0,hid:[],need:0,poll:null,rej:[],mem:null,nr:0});
+
+/* ---------- الاتصال ---------- */
+let RFP=null;
+async function sbRefresh(force){if(!SS)return;if(!force&&SS.exp-Date.now()>60000)return;if(RFP)return RFP;
+ RFP=(async()=>{try{const r=await fetch(SBC.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SBC.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:SS.refresh})});
+  const j=await r.json();if(!r.ok||!j.access_token)throw{st:r.status};sessSet(j)}catch(e){if(e&&e.st>=400&&e.st<500){SS=null;try{localStorage.removeItem(SKEY)}catch(_){}throw{st:401,msg:'انتهت الجلسة، سجّل دخولك من جديد',auth:1}}throw{offline:true,msg:'لا يوجد اتصال'}}finally{RFP=null}})();return RFP}
+function sessSet(j){SS={access:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,uid:(j.user&&j.user.id)||(SS&&SS.uid),email:(j.user&&j.user.email)||(SS&&SS.email)};try{localStorage.setItem(SKEY,JSON.stringify(SS))}catch(e){}}
+async function sbq(path,o){o=o||{};const h=Object.assign({apikey:SBC.key,'Content-Type':'application/json'},o.h||{});
+ if(!o.anon&&SS){await sbRefresh();h.Authorization='Bearer '+SS.access}
+ let r;try{r=await fetch(SBC.url+path,{method:o.m||'GET',headers:h,body:o.b===undefined?undefined:JSON.stringify(o.b)})}catch(e){throw{offline:true,msg:'لا يوجد اتصال بالإنترنت'}}
+ const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){j=t}
+ if(!r.ok){if(r.status==401&&!o.anon&&!o.retry&&SS){try{await sbRefresh(true)}catch(e){throw e}return sbq(path,Object.assign({},o,{retry:1}))}
+  throw{st:r.status,j,msg:(j&&(j.error_description||j.msg||j.message||j.error))||('خطأ '+r.status),code:j&&(j.code||j.error_code)}}
+ if(SY.off){SY.off=0;try{syBar()}catch(e){}}
+ return j}
+const syErr=e=>{if(!e)return'خطأ';if(e.offline)return'لا يوجد اتصال بالإنترنت';const c=e.code||'',m=String(e.msg||'');
+ if(c=='invalid_credentials'||/Invalid login/i.test(m))return'الإيميل أو كلمة المرور غير صحيحة';
+ if(c=='user_already_exists'||/already registered/i.test(m))return'هذا الإيميل مسجّل من قبل، سجّل دخولك';
+ if(c=='weak_password'||/at least/i.test(m)&&/password/i.test(m))return'كلمة المرور ضعيفة (6 أحرف على الأقل)';
+ if(c=='email_not_confirmed')return'أكّد بريدك الإلكتروني من الرسالة المرسلة إليك ثم سجّل دخولك';
+ if(c=='over_email_send_rate_limit'||c=='over_request_rate_limit'||e.st==429)return'محاولات كثيرة، انتظر دقيقة وأعد المحاولة';
+ if(c=='email_address_invalid'||/invalid.*email/i.test(m))return'الإيميل غير صحيح';
+ if(c=='42501'||e.st==403)return'لا تملك صلاحية هذه العملية';
+ return m};
+
+/* ---------- شاشات الدخول ---------- */
+const auEl=()=>{let e=$('au');if(!e){e=document.createElement('div');e.id='au';document.body.appendChild(e)}return e};
+const auShow=h=>{const e=auEl();e.innerHTML='<div class="auc">'+h+CPR+'</div>';e.style.display='flex'};
+const auHide=()=>{const e=$('au');if(e)e.style.display='none'};
+const auBrand='<div style="text-align:center;margin-bottom:10px"><div style="font-size:26px;font-weight:800">التاجر الحر</div><div class="mut" style="font-size:13px">عين للبرمجيات</div></div>';
+const auErr=m=>{const e=$('aue');if(e){e.textContent=m||'';e.style.display=m?'block':'none'}};
+function auLogin(mode,msg){mode=mode||'in';const su=mode=='up';
+ auShow(`${auBrand}<div class="card" style="text-align:right"><div class="row" style="gap:6px;margin-bottom:8px"><button class="${su?'alt':''}" onclick="auLogin('in')">دخول</button><button class="${su?'':'alt'}" onclick="auLogin('up')">حساب جديد</button></div>
+ ${msg?`<div class="warn" style="margin:6px 0">${esc(msg)}</div>`:''}
+ <label>الإيميل</label><input id="au_e" type="email" inputmode="email" autocomplete="username" dir="ltr" style="text-align:left" value="${esc(localStorage.getItem('tj_em')||'')}">
+ <label>كلمة المرور${su?' (6 أحرف على الأقل)':''}</label><input id="au_p" type="password" autocomplete="${su?'new-password':'current-password'}" dir="ltr" style="text-align:left" onkeydown="if(event.key=='Enter')auGo('${mode}')">
+ <div id="aue" class="neg" style="display:none;margin:8px 0;font-size:14px"></div>
+ <button style="width:100%;margin-top:10px" id="au_b" onclick="auGo('${mode}')">${su?'إنشاء الحساب':'دخول'}</button>
+ ${su?'<small class="mut" style="display:block;margin-top:8px;line-height:1.7">إذا كنت دلالاً أو محاسباً: أنشئ حسابك هنا ثم أرسل إيميلك للمالك ليضيفك.</small>':''}</div>`)}
+async function auGo(mode){const em=($('au_e').value||'').trim(),pw=$('au_p').value||'';if(!em||!pw)return auErr('اكتب الإيميل وكلمة المرور');
+ const b=$('au_b');b.disabled=true;b.textContent='...';auErr('');
+ try{const j=await sbq(mode=='up'?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{m:'POST',anon:1,b:{email:em,password:pw}});
+  try{localStorage.setItem('tj_em',em)}catch(e){}
+  if(!j||!j.access_token){b.disabled=false;b.textContent='إنشاء الحساب';return auLogin('in','تم إنشاء الحساب. أكّد بريدك من الرسالة المرسلة إليك ثم سجّل دخولك.')}
+  sessSet(j);await syAfterLogin()}
+ catch(e){b.disabled=false;b.textContent=mode=='up'?'إنشاء الحساب':'دخول';auErr(syErr(e))}}
+function auNoOrg(){auShow(`${auBrand}<div class="card" style="text-align:right"><b>حسابك غير مرتبط بمنشأة</b>
+ <p class="mut" style="line-height:1.8">إذا كنت دلالاً أو محاسباً: أرسل هذا الإيميل للمالك ليضيفك من «المستخدمون»:</p><div class="warn" dir="ltr" style="text-align:center;font-weight:700">${esc(SS.email||'')}</div>
+ <button class="alt" style="width:100%" onclick="syBoot()">تحديث بعد إضافتي</button>
+ <hr style="border:0;border-top:1px solid var(--bd);margin:14px 0"><b>أنا المالك وأريد إنشاء منشأتي</b>
+ <label>اسم المنشأة</label><input id="og_n" placeholder="مثال: مؤسسة النور للخضار"><label>اسمك</label><input id="og_w" placeholder="مثال: غيث">
+ <div id="aue" class="neg" style="display:none;margin:8px 0;font-size:14px"></div>
+ <button style="width:100%" id="og_b" onclick="auMkOrg()">إنشاء المنشأة</button>
+ <button class="alt" style="width:100%;margin-top:8px" onclick="syOut(1)">تسجيل الخروج</button></div>`)}
+async function auMkOrg(){const n=$('og_n').value.trim(),w=$('og_w').value.trim();if(!n||!w)return auErr('اكتب اسم المنشأة واسمك');const b=$('og_b');b.disabled=true;
+ try{await sbq('/rest/v1/rpc/create_org',{m:'POST',b:{nm:n,who:w}});await syAfterLogin()}catch(e){b.disabled=false;auErr(syErr(e))}}
+
+/* ---------- بعد الدخول ---------- */
+async function syBoot(){if(!SS)return auLogin('in');auShow(auBrand+'<div class="card" style="text-align:center">جاري التحميل...</div>');
+ try{await syAfterLogin()}catch(e){if(e&&e.auth)auLogin('in',e.msg);else syFail(e)}}
+async function syAfterLogin(){let me=null;
+ try{const j=await sbq('/rest/v1/members?select=org_id,role,display_name&user_id=eq.'+SS.uid);me=j&&j[0]}
+ catch(e){if(e.offline){try{const m=JSON.parse(localStorage.getItem(MKEY));if(m&&m.uid==SS.uid){return syOfflineStart(m)}}catch(_){}throw e}throw e}
+ if(!me)return auNoOrg();
+ SY.org=me.org_id;SY.role=me.role;SY.name=me.display_name||'';SY.uid=SS.uid;SY.email=SS.email;
+ try{localStorage.setItem(MKEY,JSON.stringify({uid:SY.uid,org:SY.org,role:SY.role,name:SY.name,email:SY.email}))}catch(e){}
+ await syPrepare()}
+function syOfflineStart(m){SY.org=m.org;SY.role=m.role;SY.name=m.name;SY.uid=m.uid;SY.email=m.email;SY.off=1;SY.nr=poolGet().v68===0?1:0;syLoadBase();syRole();SY.on=true;auHide();syTimer();go('home',1);setTimeout(syMark,400);toast('تعمل بدون اتصال، ستُرفع عملياتك عند عودة الإنترنت')}
+
+/* ---------- نسخة الخادم ---------- */
+async function syFetchAll(tbl,sel,extra){const out=[];for(let o=0;;o+=1000){let j;try{j=await sbq(`/rest/v1/${tbl}?select=${sel}&org_id=eq.${SY.org}${extra||''}&order=created_at.asc,id.asc`,{h:{Range:`${o}-${o+999}`,'Range-Unit':'items'}})}catch(e){if(e.st==416)break;throw e}out.push(...j);if(j.length<1000)break}return out}
+async function syFetchSnap(){const ops={},run=[];OPT.forEach(([t])=>run.push(syFetchAll(t,'app_id,rec,created_at,updated_at').then(r=>ops[t]=r)));
+ const q=p=>sbq(p+(p.includes('?')?'&':'?')+'org_id=eq.'+SY.org);
+ const [pa,pi,se,dr]=await Promise.all([syFetchAll('parties','kind,name,rec'),q('/rest/v1/pins?select=month,rec'),q('/rest/v1/org_settings?select=data'),sbq(`/rest/v1/drafts?select=kind,rec&org_id=eq.${SY.org}&user_id=eq.${SY.uid}`)].concat([Promise.all(run)]));
+ return{ops,parties:pa,pins:pi,settings:(se[0]&&se[0].data)||{},drafts:dr}}
+const idv=r=>{const n=+r.id;return isNaN(n)?Infinity:n},sortIds=a=>a.map((r,i)=>[r,i]).sort((x,y)=>idv(x[0])-idv(y[0])||x[1]-y[1]).map(x=>x[0]);
+const syCfg=()=>({me:S.me,bo:{oc:S.box.oc,ob:S.box.ob,od:S.box.od},obd:S.obd,sp:S.sp,logKeep:S.logKeep,yc:S.yc,nl:S.nl});
+function syHas(){return OPT.some(([t,p])=>(oget(p)||[]).length)}
+function syPartList(){const L=[];[['shop',S.shops],['off',S.offs],['cus',S.cus]].forEach(([k,a])=>(a||[]).forEach(n=>L.push({kind:k,name:n,rec:{}})));(S.items||[]).forEach((it,i)=>L.push({kind:'item',name:it.n,rec:Object.assign({},it,{o:i})}));return L}
+function syApply(srv,keep){const B=SY.base;
+ OPT.forEach(([t,p])=>{const loc=new Map((oget(p)||[]).map(r=>[String(r.id),r])),arr=[],bs={};
+  srv.ops[t].forEach(x=>{const k=x.app_id,l=loc.get(k);bs[k]=ch(x.rec);
+   if(keep&&l&&ch(l)!=((B[t]||{})[k]))arr.push(l);else arr.push(x.rec);SY.ts[t]=syMax(SY.ts[t],x.updated_at||x.created_at)});
+  if(keep)loc.forEach((l,k)=>{if(!(k in bs))arr.push(l)});
+  oset(p,sortIds(arr));B[t]=Object.assign({},bs)});
+ // القوائم
+ const pb={},names={shop:[],off:[],cus:[]},items=[];srv.parties.forEach(x=>{pb[x.kind+'|'+x.name]=ch(x.rec);if(x.kind=='item')items.push(x.rec);else names[x.kind].push(x.name)});
+ items.sort((a,b)=>(a.o||0)-(b.o||0));
+ if(keep||(!srv.parties.length&&SY.role=='owner')){const lp=syPartList();lp.forEach(x=>{const k=x.kind+'|'+x.name;if(!(k in pb)){if(x.kind=='item')items.push(x.rec);else names[x.kind].push(x.name)}})}
+ S.shops=names.shop;S.offs=names.off;S.cus=names.cus;S.items=items.map(r=>{const o=Object.assign({},r);delete o.o;return o});B.parties=pb;
+ // الأشهر المقفلة
+ const pn={};srv.pins.forEach(x=>pn[x.month]=ch(x.rec));S.pins=srv.pins.map(x=>x.rec);B.pins=pn;
+ // الإعدادات
+ const d=srv.settings||{};if(d.me)S.me=d.me;if(d.bo){S.box.oc=d.bo.oc||0;S.box.ob=d.bo.ob||0;S.box.od=d.bo.od||''}['obd','sp','logKeep','yc','nl'].forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});B.cfg=ch(d&&Object.keys(d).length?syCfgOf(d):syCfg());
+ // المسودات
+ B.drafts={};DRK.forEach(([k,f])=>{const x=srv.drafts.find(r=>r.kind==k);if(x){S[f]=x.rec;B.drafts[k]=ch(x.rec)}});
+ syNums();S._org=SY.org;SY.quiet=1;try{norm();save()}finally{SY.quiet=0}syBaseSave()}
+const syCfgOf=d=>({me:d.me,bo:d.bo,obd:d.obd,sp:d.sp,logKeep:d.logKeep,yc:d.yc,nl:d.nl});
+const syMax=(a,b)=>!a||(b&&b>a)?b:a;
+function syNums(){const mx=(a,f)=>a.reduce((m,r)=>Math.max(m,+f(r)||0),0);S.n=S.n||{i:1,q:1,s:1};
+ S.n.i=Math.max(S.n.i||1,mx(S.sales,r=>r.inv)+1);S.n.q=Math.max(S.n.q||1,mx(S.vch.filter(v=>v.k=='q'),v=>v.no)+1);S.n.s=Math.max(S.n.s||1,mx(S.vch.filter(v=>v.k=='s'),v=>v.no)+1);
+ S.n.j=Math.max(S.n.j||1,mx(S.jr,j=>j.no)+1);S.n.d=Math.max(S.n.d||1,mx(S.stock,b=>b.no)+1);S.n.p=Math.max(S.n.p||1,mx(S.stock,b=>b.pi)+1)}
+function syBaseSave(){try{localStorage.setItem(BKEY,JSON.stringify({org:SY.org,uid:SY.uid,b:SY.base,ts:SY.ts}))}catch(e){}}
+function syLoadBase(){try{const x=JSON.parse(localStorage.getItem(BKEY));if(x&&x.org==SY.org&&x.uid==SY.uid){SY.base=x.b||{};SY.ts=x.ts||{}}}catch(e){}OPT.forEach(([t])=>{SY.base[t]=SY.base[t]||{}})}
+
+/* ---------- التحضير بعد الدخول ---------- */
+const syFp=()=>{try{const z='9999-12-31',r=raData('0',z);return{نقد:bxBal('cash'),بنك:bxBal('bank'),عملاء:r.ct,موردون:r.ot,مخزون:r.sv,عهد:r.cut,صافي_الربح:r.net,المركز:r.pos,فواتير:S.sales.length,سندات:S.vch.length,مخزون_دفعات:S.stock.length,مصاريف:S.exp.length,قيود:S.jr.length}}catch(e){return{}}};
+function syFail(e){auShow(`${auBrand}<div class="card" style="text-align:right"><b class="neg">تعذر تحميل البيانات</b><p class="mut">${esc(syErr(e))}</p><button style="width:100%" onclick="syBoot()">إعادة المحاولة</button><button class="alt" style="width:100%;margin-top:8px" onclick="syOut(1)">تسجيل الخروج</button></div>`)}
+async function syPrepare(){try{await syPrepare0()}catch(e){if(e&&e.auth)auLogin('in',e.msg);else syFail(e)}}
+async function syPrepare0(){auShow(auBrand+'<div class="card" style="text-align:center">جاري تحميل بياناتك...</div>');
+ const srv=await syFetchSnap(),srvEmpty=!OPT.some(([t])=>srv.ops[t].length)&&!srv.parties.length;
+ const linked=S._org===SY.org,has=syHas();
+ SY.base={};OPT.forEach(([t])=>SY.base[t]={});SY.ts={};
+ if(linked){syLoadBase();syApply(srv,true)}
+ else if(has&&srvEmpty&&SY.role=='owner'){return auUpload()}
+ else{if(has){try{localStorage.setItem('hisbat_legacy_'+Date.now(),JSON.stringify(S))}catch(e){}}syApply(srv,false)}
+ syGo()}
+function syGo(){syRole();SY.on=true;SY.off=0;auHide();syTimer();go('home',1);syBar();toast('مرحباً '+(SY.name||''));setTimeout(()=>{try{pendAlert()}catch(e){}},900);setTimeout(syMark,400);setTimeout(syFill,600)}
+function auUpload(){const c=(p)=>(oget(p)||[]).length;
+ auShow(`${auBrand}<div class="card" style="text-align:right"><b>رفع بياناتك الحالية إلى حسابك</b>
+ <p class="mut" style="line-height:1.8">وجدنا بيانات على هذا الجهاز: ${c('sales')} سطر بيع، ${c('vch')} سند، ${c('stock')} دفعة مخزون، ${c('exp')} مصروف، ${c('jr')} قيد. سنرفعها إلى قاعدة البيانات، ثم نقارن الأرصدة قبل وبعد للتأكد أنها تطابقت. نسخة من بياناتك الحالية تبقى محفوظة على الجهاز.</p>
+ <div id="up_s" class="mut" style="margin:8px 0"></div><button style="width:100%" id="up_b" onclick="syUpload()">رفع البيانات الآن</button>
+ <button class="alt" style="width:100%;margin-top:8px" onclick="syUpSkip()">بدء حساب فارغ بدون رفع</button></div>`)}
+async function syUpSkip(){try{localStorage.setItem('hisbat_legacy_'+Date.now(),JSON.stringify(S))}catch(e){}const srv=await syFetchSnap();SY.base={};OPT.forEach(([t])=>SY.base[t]={});syApply(srv,false);syGo()}
+async function syUpload(){const b=$('up_b'),st=$('up_s');b.disabled=true;
+ try{try{localStorage.setItem('hisbat_legacy_'+Date.now(),JSON.stringify(S))}catch(e){}
+  const before=syFp();st.textContent='جاري الرفع...';SY.base={};OPT.forEach(([t])=>SY.base[t]={});SY.on=true;SY.role='owner';SY.org=SY.org;S._org=SY.org;
+  const bad=await syPush(1,n=>{st.textContent='جاري الرفع... '+n});if(bad&&bad.length)throw{msg:'تعذر رفع '+bad.length+' سجل، لم يُغيَّر شي. صوّر الشاشة وأرسلها للدعم.'};
+  st.textContent='جاري التحقق من تطابق الأرصدة...';const srv=await syFetchSnap();SY.base={};OPT.forEach(([t])=>SY.base[t]={});syApply(srv,false);const after=syFp();
+  const rows=Object.keys(before).map(k=>{const ok=Math.abs((before[k]||0)-(after[k]||0))<0.005;return`<tr><td>${k.replace(/_/g,' ')}</td><td>${f(before[k])}</td><td>${f(after[k])}</td><td>${ok?'✓':'✗'}</td></tr>`}).join(''),all=Object.keys(before).every(k=>Math.abs((before[k]||0)-(after[k]||0))<0.005);
+  auShow(`${auBrand}<div class="card" style="text-align:right"><b class="${all?'pos':'neg'}">${all?'تم الرفع والأرصدة متطابقة ✓':'تم الرفع لكن فيه فروقات ✗'}</b><div class="wrap"><table style="width:100%;font-size:13px"><tr><th>البند</th><th>قبل</th><th>بعد</th><th></th></tr>${rows}</table></div><button style="width:100%;margin-top:10px" onclick="syGo()">متابعة</button></div>`)}
+ catch(e){SY.on=false;b.disabled=false;st.innerHTML='<span class="neg">'+esc(syErr(e))+'</span>'}}
+
+/* ---------- الدفع (الإرسال إلى الخادم) ---------- */
+async function syPush(all,prog){if(!SY.on&&!all)return[];if(SY.role=='accountant')return[];if(SY.busy){SY.need=1;return[]}SY.busy=1;const rej=[];let n=0;
+ try{
+  let fx=0;OPT.forEach(([t,p])=>(oget(p)||[]).forEach(r=>{if(r&&r.id==null){r.id=uid();fx++}}));if(fx){SY.quiet=1;try{save()}finally{SY.quiet=0}}
+  await syFix();
+  for(const [t,p] of OPT){const B=SY.base[t]=SY.base[t]||{},chg=[];(oget(p)||[]).forEach(r=>{if(hasTmp(t,r))return;const k=String(r.id),h=ch(r);if(B[k]!==h)chg.push({k,h,r})});
+   for(let i=0;i<chg.length;i+=60){const b=chg.slice(i,i+60);
+    try{await sbq(`/rest/v1/${t}?on_conflict=org_id,app_id`,{m:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},b:b.map(x=>({org_id:SY.org,app_id:x.k,rec:x.r}))});b.forEach(x=>B[x.k]=x.h)}
+    catch(e){if(e.offline)throw e;if(e.auth)throw e;for(const x of b){try{await sbq(`/rest/v1/${t}?on_conflict=org_id,app_id`,{m:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},b:[{org_id:SY.org,app_id:x.k,rec:x.r}]});B[x.k]=x.h}catch(e2){if(e2.offline)throw e2;rej.push({t,k:x.k,e:e2})}}}
+    n+=b.length;if(prog)prog(n)}}
+  // القوائم
+  const PB=SY.base.parties=SY.base.parties||{},cur=syPartList(),seen={},pch=[];
+  cur.forEach(x=>{const k=x.kind+'|'+x.name,h=ch(x.rec);seen[k]=1;if(PB[k]!==h)pch.push({k,h,x})});
+  const pfer={Prefer:(SY.role=='owner'?'resolution=merge-duplicates':'resolution=ignore-duplicates')+',return=minimal'};
+  for(let i=0;i<pch.length;i+=100){const b=pch.slice(i,i+100),row=z=>({org_id:SY.org,kind:z.x.kind,name:z.x.name,rec:z.x.rec});
+   try{await sbq('/rest/v1/parties?on_conflict=org_id,kind,name',{m:'POST',h:pfer,b:b.map(row)});b.forEach(z=>PB[z.k]=z.h)}
+   catch(e){if(e.offline||e.auth)throw e;for(const z of b){try{await sbq('/rest/v1/parties?on_conflict=org_id,kind,name',{m:'POST',h:pfer,b:[row(z)]});PB[z.k]=z.h}catch(e2){if(e2.offline)throw e2;PB[z.k]=z.h;rej.push({t:'parties',k:z.k,e:e2})}}}}
+  if(SY.role=='owner'){for(const k of Object.keys(PB)){if(seen[k])continue;const[kind,...nm]=k.split('|'),name=nm.join('|');try{await sbq(`/rest/v1/parties?org_id=eq.${SY.org}&kind=eq.${kind}&name=eq.${encodeURIComponent(name)}`,{m:'DELETE'});delete PB[k]}catch(e){if(e.offline)throw e;rej.push({t:'parties',k,e})}}}
+  if(SY.role=='owner'){
+   const PN=SY.base.pins=SY.base.pins||{},cp={};(S.pins||[]).forEach(r=>cp[r.m]=r);
+   for(const m of Object.keys(cp)){const h=ch(cp[m]);if(PN[m]===h)continue;try{await sbq('/rest/v1/pins?on_conflict=org_id,month',{m:'POST',h:{Prefer:'resolution=ignore-duplicates,return=minimal'},b:[{org_id:SY.org,month:m,rec:cp[m]}]});PN[m]=h}catch(e){if(e.offline)throw e;PN[m]=h;rej.push({t:'pins',k:m,e})}}
+   for(const m of Object.keys(PN)){if(cp[m])continue;try{await sbq(`/rest/v1/pins?org_id=eq.${SY.org}&month=eq.${m}`,{m:'DELETE'});delete PN[m]}catch(e){if(e.offline)throw e;rej.push({t:'pins',k:m,e})}}
+   const cg=syCfg(),hc=ch(cg);if(SY.base.cfg!==hc){try{await sbq(`/rest/v1/org_settings?org_id=eq.${SY.org}`,{m:'PATCH',h:{Prefer:'return=minimal'},b:{data:cg}});SY.base.cfg=hc}catch(e){if(e.offline)throw e;SY.base.cfg=hc;rej.push({t:'org_settings',k:'cfg',e})}}}
+  // المسودات
+  const DB=SY.base.drafts=SY.base.drafts||{};
+  for(const [k,fl] of DRK){const v=S[fl];if(v===undefined)continue;const h=ch(v);if(DB[k]===h)continue;
+   try{await sbq('/rest/v1/drafts?on_conflict=org_id,user_id,kind',{m:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},b:[{org_id:SY.org,user_id:SY.uid,kind:k,rec:v,updated_at:new Date().toISOString()}]});DB[k]=h}catch(e){if(e.offline)throw e;DB[k]=h;rej.push({t:'drafts',k,e})}}
+  syBaseSave();syBar()
+ }catch(e){if(e.offline){SY.off=1;syBar()}else if(e.auth){auLogin('in',e.msg)}else{toast(syErr(e))}return rej}
+ finally{SY.busy=0;if(SY.need){SY.need=0;syMark()}}
+ if(!SY.off)setTimeout(syFill,0);
+ if(rej.length&&!all){SY.rej=rej;await syRevert(rej)}
+ return rej}
+async function syRevert(rej){const forb=rej.some(r=>r.e&&(r.e.st==403||r.e.code=='42501'));
+ toast(forb?'لا تملك صلاحية هذا التعديل (الدلال يعدّل عمليته هو في نفس اليوم فقط)':'تعذر حفظ بعض التغييرات: '+syErr(rej[0].e));
+ try{for(const x of rej){const op=OPT.find(o=>o[0]==x.t);
+   if(!op)continue;
+   const p=op[1],arr=oget(p),i=arr.findIndex(r=>String(r.id)==x.k),B=SY.base[x.t];
+   const rows=await sbq(`/rest/v1/${x.t}?select=rec&org_id=eq.${SY.org}&app_id=eq.${encodeURIComponent(x.k)}`);
+   if(rows&&rows[0]){if(i>=0)arr[i]=rows[0].rec;else arr.push(rows[0].rec);B[x.k]=ch(rows[0].rec)}else{if(i>=0)arr.splice(i,1);delete B[x.k]}}
+  syNums();SY.quiet=1;try{save()}finally{SY.quiet=0}syBaseSave();render()}catch(e){}}
+function syMark(){if(SY.quiet||!SY.on)return;clearTimeout(SY.pt);SY.pt=setTimeout(()=>{syPush().then(()=>{})},700)}
+
+/* ---------- التحديث الدوري من الأجهزة الأخرى ---------- */
+async function syPull(){if(!SY.on||SY.busy||document.hidden)return;
+ if(SY.off){try{await sbq('/rest/v1/members?select=role&user_id=eq.'+SY.uid)}catch(e){return}}
+ await syPush();if(SY.off)return
+ let changed=0;
+ try{
+  for(const [t,p] of OPT){const T=SY.ts[t],since=T?new Date(new Date(T).getTime()-5000).toISOString():null,extra=since?`&or=(created_at.gt.${since},updated_at.gt.${since})`:'';
+   const rows=await syFetchAll(t,'app_id,rec,created_at,updated_at',extra);if(!rows.length)continue;
+   const arr=oget(p),idx=new Map(arr.map((r,i)=>[String(r.id),i])),B=SY.base[t]=SY.base[t]||{};
+   rows.forEach(x=>{const k=x.app_id,h=ch(x.rec),i=idx.get(k);SY.ts[t]=syMax(SY.ts[t],x.updated_at||x.created_at);
+    if(i!==undefined){if(ch(arr[i])!=B[k]&&B[k]!==undefined)return;if(ch(arr[i])==h){B[k]=h;return}arr[i]=x.rec;B[k]=h;changed++}else{arr.push(x.rec);idx.set(k,arr.length-1);B[k]=h;changed++}})}
+  const [pa,pi,se]=await Promise.all([syFetchAll('parties','kind,name,rec'),sbq(`/rest/v1/pins?select=month,rec&org_id=eq.${SY.org}`),sbq(`/rest/v1/org_settings?select=data&org_id=eq.${SY.org}`)]);
+  const pb={};pa.forEach(x=>pb[x.kind+'|'+x.name]=1);const loc=new Set(syPartList().map(x=>x.kind+'|'+x.name)),B2=SY.base.parties||{};
+  let pc=false;pa.forEach(x=>{const k=x.kind+'|'+x.name;if(!loc.has(k)){pc=true;if(x.kind=='item')S.items.push(Object.assign({},x.rec,{o:undefined}));else if(x.kind=='shop')S.shops.push(x.name);else if(x.kind=='off')S.offs.push(x.name);else S.cus.push(x.name)}B2[k]=ch(x.rec)});
+  if(pc)changed++;SY.base.parties=B2;
+  const d=(se[0]&&se[0].data)||{};if(Object.keys(d).length&&ch(syCfgOf(d))!=SY.base.cfg&&ch(syCfg())==SY.base.cfg){if(d.me)S.me=d.me;if(d.bo){S.box.oc=d.bo.oc||0;S.box.ob=d.bo.ob||0;S.box.od=d.bo.od||''}['obd','sp','logKeep','yc','nl'].forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});SY.base.cfg=ch(syCfgOf(d));changed++}
+  const pm=new Set((S.pins||[]).map(r=>r.m));let pn=false;pi.forEach(x=>{if(!pm.has(x.month)){S.pins.push(x.rec);pn=true}});if(SY.role!='owner'){const sv=new Set(pi.map(x=>x.month));const before=S.pins.length;S.pins=S.pins.filter(r=>sv.has(r.m));if(S.pins.length!=before)pn=true}if(pn)changed++;SY.base.pins=Object.fromEntries(pi.map(x=>[x.month,ch(x.rec)]));
+  }catch(e){if(e.offline){SY.off=1;syBar()}else if(e.auth)auLogin('in',e.msg);return}
+ if(changed){syNums();SY.quiet=1;try{save()}finally{SY.quiet=0}syBaseSave();syBar();const a=document.activeElement,busy=($('m')&&$('m').style.display=='flex')||($('cf')&&$('cf').style.display=='flex')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));if(!busy){try{render()}catch(e){}}else toast('وصلت تحديثات من جهاز آخر')}}
+function syTimer(){clearInterval(SY.poll);SY.poll=setInterval(syPull,20000);addEventListener('online',()=>{syPull()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)syPull()})}
+
+/* ---------- الأدوار في الواجهة ---------- */
+const SC0=JSON.parse(JSON.stringify(SC));
+function syRole(){const R=SY.role,own=R=='owner',acc=R=='accountant';
+ const hid=own?[]:['ob','set','sct','sbk','rpn','sus'];if(!own&&!acc)hid.push('aud');if(acc)hid.push('sti','sdy','dmg','inv','vs','vq','vch','jrn');SY.hid=hid;
+ const L=JSON.parse(JSON.stringify(SC0)).filter(s=>own||s.id!='ob');
+ L.forEach(s=>{if(s.id=='set'){s.subs=own?s.subs.concat([['sus','المستخدمون']]):s.subs.filter(x=>x[0]=='sme')}else s.subs=s.subs.filter(x=>!hid.includes(x[0]));if(s.id=='log'&&(own||acc))s.subs=s.subs.concat([['aud','سجل التدقيق']])});
+ SC.splice(0,SC.length,...L.filter(s=>s.subs.length));LSUB={}}
+const syCan=t=>!(SY.on&&SY.hid.includes(t));
+const syRoleBar=()=>SY.on?`<div class="card" style="margin-top:12px;text-align:center"><div style="font-size:14px">👤 <b>${esc(SY.name||SY.email)}</b> · ${RN[SY.role]||''} · <span id="sybar">${SY.off?'<b class="neg">بدون اتصال</b>':'<span class="pos">متصل ✓</span>'}</span></div>${SY.role=='accountant'?'<small class="mut">حسابك للعرض فقط</small><br>':''}<button class="alt sm" style="margin-top:6px" onclick="syOut()">تسجيل الخروج</button></div>`:'';
+function syBar(){const e=$('sybar');if(e)e.innerHTML=SY.off?'<b class="neg">بدون اتصال</b>':'<span class="pos">متصل ✓</span>'}
+function syRo(){toast('حسابك للعرض فقط، لا يمكنك التعديل');setTimeout(()=>{if(adoptStore())render()},0)}
+function syOut(force){const d=(()=>{let n=0;OPT.forEach(([t,p])=>(oget(p)||[]).forEach(r=>{if(ch(r)!==(SY.base[t]||{})[String(r.id)])n++}));return n})();
+ if(force)return syOut2();
+ ask(d?'فيه '+d+' عملية لم تُرفع بعد (لا يوجد اتصال). إذا خرجت الآن قد تضيع. هل تريد الخروج؟':'تسجيل الخروج؟',syOut2)}
+async function syOut2(){try{if(SS)await fetch(SBC.url+'/auth/v1/logout',{method:'POST',headers:{apikey:SBC.key,Authorization:'Bearer '+SS.access}})}catch(e){}
+ const own=SY.role=='owner';SS=null;SY.on=false;try{localStorage.removeItem(SKEY);localStorage.removeItem(MKEY);localStorage.removeItem(BKEY);if(!own){localStorage.removeItem(K);localStorage.removeItem(REVK)}}catch(e){}
+ if(!own){try{await IDB.put('')}catch(e){}}location.reload()}
+
+function syMenu(){mBox(`<b>👤 ${esc(SY.name||SY.email)}</b><div class="mut" style="margin:6px 0;line-height:1.9">${RN[SY.role]||''}<br><span dir="ltr">${esc(SY.email||'')}</span><br><span id="sybar2">${SY.off?'<b class="neg">بدون اتصال</b>':'<span class="pos">متصل ✓</span>'}</span>${SY.role=='accountant'?'<br>حسابك للعرض فقط':''}</div>${SY.role=='owner'?'<button class="alt" style="width:100%;margin-bottom:8px" onclick="$(\'m\').style.display=\'none\';goU(\'sus\')">المستخدمون</button>':''}<button class="alt" style="width:100%;margin-bottom:8px" onclick="$('m').style.display='none';syOut()">تسجيل الخروج</button><button style="width:100%" onclick="$('m').style.display='none'">إغلاق</button>`)}
+
+/* ---------- سجل التدقيق (للمالك والمحاسب) ---------- */
+const AUDT={sales:'بيع',stock:'مخزون',vouchers:'سند',expenses:'مصروف',damages:'تالف',journals:'قيد',opening_bals:'رصيد افتتاحي',box_transfers:'تحويل صندوق',box_deposits:'إيداع/سحب',box_counts:'جرد صندوق',numbers:'ترقيم'};
+const AUDA={add:'إضافة',edit:'تعديل',cancel:'إلغاء',fixno:'تثبيت رقم مؤقت'};
+let AUD={rows:[],ppl:{}};
+function vAudit(){if(!SY.on||!['owner','accountant'].includes(SY.role))return'<h1>سجل التدقيق</h1><div class="card">للمالك والمحاسب فقط</div>';setTimeout(()=>syAudLoad(0),0);
+ return`<h1>سجل التدقيق</h1><div class="card mut" style="font-size:13px;line-height:1.8">كل عملية تصل للخادم تُسجَّل هنا تلقائياً: من أضافها أو عدّلها أو ألغاها ومتى (بتوقيت الرياض). لا يمكن تعديل هذا السجل ولا حذفه.</div><div class="card" id="aud_l">جاري التحميل...</div><button class="alt" id="aud_m" style="width:100%;display:none" onclick="syAudLoad(1)">عرض المزيد</button>`}
+function audWhat(t,ref){const id=String(ref),fd=a=>(a||[]).find(r=>String(r.id)==id);
+ if(t=='sales'){const r=fd(S.sales);return r?'فاتورة '+ni(r.inv)+' · '+r.shop+' · '+r.item+' '+f(r.q)+' × '+f(r.s):''}
+ if(t=='vouchers'){const v=fd(S.vch);return v?vno(v)+' · '+v.w+' · '+f(v.a)+' ر.س':''}
+ if(t=='stock'){const b=fd(S.stock);return b?bno(b)+' · م-'+ni(b.pi)+' · '+b.item+' · '+b.off:''}
+ if(t=='journals'){const j=fd(S.jr);return j?jno(j)+' · '+j.note:''}
+ if(t=='expenses'){const e=fd(S.exp);return e?(e.t||'')+' · '+f(e.a)+' ر.س':''}
+ if(t=='damages'){const d=fd(S.dmg);return d?f(d.q)+(d.n?' · '+d.n:''):''}
+ if(t=='numbers')return({i:'فواتير البيع',q:'سندات القبض',s:'سندات الصرف',j:'القيود',d:'دفعات المخزون',p:'فواتير المشتريات'})[ref]||'';
+ return''}
+function audRow(r){const p=AUD.ppl[r.user_id],who=p?(p.display_name||'—')+' ('+(RN[p.role]||'')+')':'مستخدم محذوف',
+ at=(()=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(r.at)).replace(',','')}catch(e){return r.at}})(),
+ w=audWhat(r.tbl,r.ref),cl=r.action=='cancel'?'neg':r.action=='add'?'pos':'';
+ return`<div class="li" style="align-items:flex-start"><div><b class="${cl}">${esc(AUDA[r.action]||r.action)}</b> · ${esc(AUDT[r.tbl]||r.tbl||'')}${w?`<small style="display:block">${esc(w)}</small>`:''}${r.note?`<small style="display:block">${esc(r.note)}</small>`:''}<small class="mut" style="display:block">👤 ${esc(who)}</small></div><small class="mut" dir="ltr" style="white-space:nowrap">${esc(at)}</small></div>`}
+async function syAudLoad(more){const e=$('aud_l');if(!e)return;
+ try{if(!more){AUD.rows=[];const L=await sbq('/rest/v1/rpc/audit_people',{m:'POST',b:{o:SY.org}});AUD.ppl={};(L||[]).forEach(m=>AUD.ppl[m.user_id]=m)}
+  const last=AUD.rows.length?AUD.rows[AUD.rows.length-1].id:null;
+  const j=await sbq(`/rest/v1/audit_log?select=id,user_id,at,tbl,ref,action,note&org_id=eq.${SY.org}${last?'&id=lt.'+last:''}&order=id.desc`,{h:{Range:'0-99','Range-Unit':'items'}})||[];
+  AUD.rows=AUD.rows.concat(j);if(!$('aud_l'))return;$('aud_l').innerHTML=AUD.rows.length?AUD.rows.map(audRow).join(''):'لا توجد عمليات بعد';const mb=$('aud_m');if(mb)mb.style.display=j.length>=100?'block':'none'}
+ catch(x){const e2=$('aud_l');if(e2)e2.innerHTML='<span class="neg">'+esc(syErr(x))+'</span>'}}
+
+/* ---------- شاشة المستخدمين (للمالك) ---------- */
+function vUsers(){if(SY.role!='owner')return'<h1>المستخدمون</h1><div class="card">للمالك فقط</div>';setTimeout(syUsersLoad,0);
+ return`<h1>المستخدمون</h1><div class="card"><b>إضافة مستخدم</b><small class="mut" style="display:block;margin:4px 0">يُنشئ المستخدم حسابه أولاً من شاشة «حساب جديد» ثم تضيفه هنا بنفس الإيميل.</small>
+ <label>الإيميل</label><input id="us_e" type="email" dir="ltr" style="text-align:left" inputmode="email"><label>الاسم</label><input id="us_n"><label>الدور</label><select id="us_r"><option value="dallal">دلال (يسجّل ويعدّل عمليته في نفس اليوم)</option><option value="accountant">محاسب (عرض فقط)</option><option value="owner">مالك (كل الصلاحيات)</option></select>
+ <div id="us_x" class="neg" style="margin:6px 0;display:none"></div><button style="width:100%;margin-top:8px" onclick="syAddUser()">إضافة</button></div><h2>المستخدمون الحاليون</h2><div class="card" id="us_l">جاري التحميل...</div>`}
+async function syUsersLoad(){const e=$('us_l');if(!e)return;try{const L=await sbq('/rest/v1/rpc/list_members',{m:'POST',b:{o:SY.org}});SY.mem=L;
+ e.innerHTML=L.length?L.map((m,i)=>`<div class="li" style="align-items:center"><div><b>${esc(m.display_name||'—')}</b><small dir="ltr" style="display:block;text-align:right">${esc(m.email)}</small></div><span style="display:flex;gap:6px;align-items:center"><select onchange="syRoleSet(${i},this.value)" ${m.user_id==SY.uid?'disabled':''}>${['owner','dallal','accountant'].map(r=>`<option value="${r}" ${m.role==r?'selected':''}>${RN[r]}</option>`).join('')}</select>${m.user_id==SY.uid?'':`<button class="x" onclick="syDelUser(${i})">×</button>`}</span></div>`).join(''):'لا يوجد'}catch(x){e.innerHTML='<span class="neg">'+esc(syErr(x))+'</span>'}}
+async function syAddUser(){const em=$('us_e').value.trim(),nm=$('us_n').value.trim(),r=$('us_r').value,x=$('us_x');x.style.display='none';if(!em||!nm){x.textContent='اكتب الإيميل والاسم';x.style.display='block';return}
+ try{await sbq('/rest/v1/rpc/add_member',{m:'POST',b:{o:SY.org,em,r,who:nm}});toast('تمت الإضافة ✓');$('us_e').value='';$('us_n').value='';syUsersLoad()}catch(e){x.textContent=syErr(e);x.style.display='block'}}
+async function syRoleSet(i,r){const m=(SY.mem||[])[i];if(!m)return;try{await sbq('/rest/v1/rpc/add_member',{m:'POST',b:{o:SY.org,em:m.email,r,who:m.display_name||null}});toast('تم تغيير الدور ✓')}catch(e){toast(syErr(e))}syUsersLoad()}
+function syDelUser(i){const m=(SY.mem||[])[i];if(!m)return;ask('إزالة «'+esc(m.display_name||m.email)+'» من المنشأة؟ لن يستطيع الدخول بعد ذلك، وتبقى عملياته القديمة.',async()=>{try{await sbq('/rest/v1/rpc/remove_member',{m:'POST',b:{o:SY.org,u:m.user_id}});toast('تمت الإزالة ✓')}catch(e){toast(syErr(e))}syUsersLoad()})}
