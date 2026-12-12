@@ -80,6 +80,8 @@ class H(BaseHTTPRequestHandler):
             if u.path.startswith('/rest/v1/'): return self.rest(m,u.path[9:],params)
             self.out(404,{'message':'not found'})
         except PgErr as e:
+            # جدول غير موجود (خادم قديم بلا patch) → 404 PGRST205 مثل PostgREST
+            if e.code=='42P01': return self.out(404,{'code':'PGRST205','message':e.msg,'details':None,'hint':None})
             st=403 if e.code=='42501' else 409 if e.code=='23505' else 400
             self.out(st,{'code':e.code,'message':e.msg,'details':None,'hint':None})
         except Exception as e:
