@@ -114,7 +114,7 @@ function adoptStore(){/* تبنّي أحدث بيانات كتبتها نافذ�
 function conflictBox(){let e=$('cx');if(!e){e=document.createElement('div');e.id='cx';e.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:70;display:flex;align-items:center;justify-content:center;padding:18px';document.body.appendChild(e)}
  e.innerHTML='<div class="card" style="text-align:right;max-width:420px"><b>⚠️ تغيّرت البيانات من نافذة أخرى</b><p style="line-height:1.8">كان التطبيق مفتوحاً في أكثر من نافذة، وتم تحديث هذه النافذة بأحدث بيانات. <b>آخر عملية أجريتها هنا لم تُحفظ، أعد إدخالها.</b> نسخة احتياطية من هذه النافذة محفوظة تحسباً.</p><button onclick="document.getElementById(\'cx\').remove()">حسناً</button></div>'}
 const save=()=>{DV++;
- if(SY.on&&SY.role=='accountant'&&!SY.quiet){setTimeout(syRo,0);return}
+ if(SY.on&&(SY.role=='accountant'||SY.exp)&&!SY.quiet){setTimeout(syRo,0);return}
  if(RDY&&revNow()>(S._rev||0)){try{localStorage.setItem('hisbat_conflict',JSON.stringify(S))}catch(e){}if(adoptStore()){try{render()}catch(e){}conflictBox();return}}
  S._rev=Math.max(S._rev||0,revNow())+1;const t=JSON.stringify(S);try{localStorage.setItem(K,t);localStorage.setItem(REVK,String(S._rev))}catch(e){toast('تعذر الحفظ')}if(RDY)IDB.put(t);if(SY.on&&!SY.quiet)syMark()};
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -153,8 +153,8 @@ const SC=[
  {id:'ob',t:'رصيد افتتاحي',ic:'ob',c:'m',subs:[['ob','الأرصدة السابقة']]},
  {id:'set',t:'الأصناف والإعدادات',ic:'set',c:'k',subs:[['set','الأصناف والصلاحية'],['sct','العملاء والموردين'],['sme','بياناتي والمظهر'],['sbk','النسخ الاحتياطي']]}
 ];
-const SEC_OF={inv:'inv',ilog:'inv',shp:'acc',off:'acc',sti:'stk',sdy:'stk',stk:'stk',sld:'stk',dmg:'stk',sls:'inv',vch:'vch',vs:'vch',vq:'vch',jrn:'vch',cus:'vch',box:'box',bnk:'box',bex:'box',rep:'rep',rmv:'rep',rpn:'rep',rall:'rep',log:'log',ob:'ob',set:'set',sct:'set',sme:'set',sbk:'set',sus:'set',aud:'log'};
-let LSUB={},PV=[];const VER='2026-12-12 · 68';
+const SEC_OF={inv:'inv',ilog:'inv',shp:'acc',off:'acc',sti:'stk',sdy:'stk',stk:'stk',sld:'stk',dmg:'stk',sls:'inv',vch:'vch',vs:'vch',vq:'vch',jrn:'vch',cus:'vch',box:'box',bnk:'box',bex:'box',rep:'rep',rmv:'rep',rpn:'rep',rall:'rep',log:'log',ob:'ob',set:'set',sct:'set',sme:'set',sbk:'set',sus:'set',aud:'log',ssub:'set',plt:'set'};
+let LSUB={},PV=[];const VER='2026-12-12 · 69';
 const CPR='<div class="cpr"><div>التاجر الحر • تطوير <a href="https://wa.me/966508436562" target="_blank" rel="noopener">عين للبرمجيات</a></div><div>© 2026 عين للبرمجيات — جميع الحقوق محفوظة</div></div>';
 let NVS=[],PBK=0,LEAVING=0;
 function go(t,nopush){if(!syCan(t)){toast('غير متاح لحسابك');return}const t0=tab,sm=t0!=t&&SEC_OF[t0]&&SEC_OF[t0]==SEC_OF[t];if(t!=tab&&!nopush&&!PBK&&!sm){NVS.push(tab);if(NVS.length>30)NVS.shift()}if(t!=tab){po=0;QS='';vp='';DQ='';DP='all';DYD=''}tab=t;sel=null;if(t=='rpn'&&pt!='month'){pt='month';po=0}if(t!='inv')LI=null;if(t!='sti')LS=null;const c=SEC_OF[t];if(c)LSUB[c]=t;render();try{if(!nopush){if(sm)history.replaceState({t},'');else history.pushState({t},'')}window.scrollTo(0,0)}catch(e){}}
@@ -164,7 +164,7 @@ function homeStats(){const td=iso(new Date()),act=S.sales.filter(r=>!r.x),sh=[..
  exp=S.stock.filter(b=>!b.x&&remB(b)>0.0001).filter(b=>{const l=lifeOf(b.item);return l&&l*864e5-(Date.now()-b.t)<=l*864e5/7}).length;
  return{today:act.filter(r=>r.d==td).reduce((a,r)=>a+r.q*r.s,0),sh:sh.reduce((a,n)=>a+acc('shop',n,'0','9').rem,0),of:of.reduce((a,n)=>a+acc('off',n,'0','9').rem,0),exp}}
 function vHome(){const st=homeStats(),tl=sc=>`<button class="tl c-${sc.c}${sc.soon?' soon':''}" onclick="${sc.soon?"toast('يُضاف في التحديث القادم')":`go('${LSUB[sc.id]||sc.subs[0][0]}')`}"><span class="ic">${IC(sc.ic)}</span><span>${sc.t}</span>${sc.soon?'<small class="mut">قريباً</small>':''}</button>`;
- return bkWarn()+pendCard()+`<button class="alt srch" onclick="go('fnd')">🔍 ابحث برقم فاتورة أو سند أو اسم أو مبلغ...</button><div class="sm4"><div class="st"><small>مبيعات اليوم</small><b>${M(st.today)}</b></div><div class="st" onclick="go('shp')"><small>المتبقي لك عند العملاء</small><b class="${st.sh>0.005?'pos':''}">${M(st.sh)}</b></div><div class="st" onclick="go('off')"><small>المتبقي عليك للموردين</small><b class="${st.of>0.005?'neg':''}">${M(st.of)}</b></div><div class="st" onclick="go('stk')"><small>دفعات قاربت الانتهاء</small><b class="${st.exp?'neg':''}">${st.exp}</b></div></div><div class="hg">${SC.map(tl).join('')}</div>${syRoleBar()}${CPR}<small class="mut" style="display:block;text-align:center;margin:0 0 6px">الإصدار ${VER}</small>`}
+ return subBanner()+bkWarn()+pendCard()+`<button class="alt srch" onclick="go('fnd')">🔍 ابحث برقم فاتورة أو سند أو اسم أو مبلغ...</button><div class="sm4"><div class="st"><small>مبيعات اليوم</small><b>${M(st.today)}</b></div><div class="st" onclick="go('shp')"><small>المتبقي لك عند العملاء</small><b class="${st.sh>0.005?'pos':''}">${M(st.sh)}</b></div><div class="st" onclick="go('off')"><small>المتبقي عليك للموردين</small><b class="${st.of>0.005?'neg':''}">${M(st.of)}</b></div><div class="st" onclick="go('stk')"><small>دفعات قاربت الانتهاء</small><b class="${st.exp?'neg':''}">${st.exp}</b></div></div><div class="hg">${SC.map(tl).join('')}</div>${syRoleBar()}${CPR}<small class="mut" style="display:block;text-align:center;margin:0 0 6px">الإصدار ${VER}</small>`}
 /* قوائم المستندات (سجل الفواتير المباشرة / فواتير البيع) */
 let DQ='',DP='all';
 const perR=p=>{if(p=='all')return null;if(p=='custom')return cR();const o=[pt,po];pt=p;po=0;const r=RNG();pt=o[0];po=o[1];return r};
@@ -235,7 +235,7 @@ function bxCntSave(kind,bal){const a=num('bc_a');if(isNaN(a))return toast('اك�
 function vBex(){const[a,z]=RNG(),ex=S.exp.filter(x=>x.d>=a&&x.d<=z),et=ex.filter(x=>!x.x).reduce((s,x)=>s+x.a,0),td=iso(new Date()),xd=td>=a&&td<=z?td:a;
  return`<h1>المصاريف</h1>${pbar()}<div class="card" style="text-align:center"><small class="mut">إجمالي مصاريف الفترة</small><div class="big ${et?'neg':''}">${M(et)}</div></div><div class="card"><div class="row"><div><label>البند</label><input id="xt" list="exl" placeholder="نقل، عمالة..."></div><div><label>المبلغ</label><input id="xa" type="text" inputmode="decimal" autocomplete="off"></div></div><datalist id="exl"><option value="نقل"><option value="عمالة"><option value="رسوم سوق"><option value="تحميل وتنزيل"><option value="وقود"><option value="أخرى"></datalist><div class="row"><div><label>الدفع من</label><select id="xm"><option value="cash">الكاش</option><option value="bank">البنك</option></select></div><div><label>التاريخ</label><input id="xd" type="date" value="${xd}"></div></div><button onclick="addExp()">＋ إضافة مصروف</button></div><div class="card">${ex.length?ex.slice().sort((x,y)=>y.d.localeCompare(x.d)||y.id-x.id).map(x=>`<div class="li" style="${x.x?'text-decoration:line-through;opacity:.5':''}"><div>${esc(x.t)}<small>${x.d} · ${x.m=='bank'?'بنك':'كاش'}</small></div><b>${M(x.a)}</b>${x.x?'':`<button class="x" onclick="cancelX(${x.id})">×</button>`}</div>`).join(''):'<span class="mut">لا توجد مصاريف في هذه الفترة.</span>'}</div>`}
 function render(){render0();if(!DRG&&!SWT)swClean();postRender()}
-const viewMap=()=>({home:vHome,fnd:vFind,inv:()=>{S.draft.mode='direct';return vInv()},sti:()=>{S.draft.mode='stock';return vInvS()},sdy:vDay,jrn:vJrn,cus:vCus,ilog:()=>vDocs('ilog'),sls:vSls,ob:vOb,stk:()=>vStock(0),sld:()=>vStock(1),dmg:vDmg,off:()=>vSt('off'),shp:()=>vSt('shop'),vch:vVch,vs:()=>{vk='s';return vVch()},vq:()=>{vk='q';return vVch()},box:()=>vBox('cash'),bnk:()=>vBox('bank'),bex:vBex,rep:()=>vRep('p'),rmv:()=>vRep('m'),rall:vRall,rpn:()=>vRep('n'),log:vLog,set:()=>vSet('i'),sct:()=>vSet('t'),sme:()=>vSet('m'),sbk:()=>vSet('b'),sus:vUsers,aud:vAudit});
+const viewMap=()=>({home:vHome,fnd:vFind,inv:()=>{S.draft.mode='direct';return vInv()},sti:()=>{S.draft.mode='stock';return vInvS()},sdy:vDay,jrn:vJrn,cus:vCus,ilog:()=>vDocs('ilog'),sls:vSls,ob:vOb,stk:()=>vStock(0),sld:()=>vStock(1),dmg:vDmg,off:()=>vSt('off'),shp:()=>vSt('shop'),vch:vVch,vs:()=>{vk='s';return vVch()},vq:()=>{vk='q';return vVch()},box:()=>vBox('cash'),bnk:()=>vBox('bank'),bex:vBex,rep:()=>vRep('p'),rmv:()=>vRep('m'),rall:vRall,rpn:()=>vRep('n'),log:vLog,set:()=>vSet('i'),sct:()=>vSet('t'),sme:()=>vSet('m'),sbk:()=>vSet('b'),sus:vUsers,aud:vAudit,ssub:vSub,plt:vPlt});
 function render0(){const sc=SC.find(x=>x.id==SEC_OF[tab]);$('hd').innerHTML=hdr(sc);
  $('nav').className=sc&&sc.subs.length>3?'n4':'';$('nav').innerHTML=sc&&sc.subs.length>1?sc.subs.map(([k,l])=>`<button class="${tab==k||(tab=='vch'&&k==(vk=='q'?'vq':'vs'))?'on':''}" onclick="goU('${k}')">${l}</button>`).join(''):'';try{const n=$('nav');n.scrollLeft=0;const a=n.querySelector('.on');if(a){const r=a.getBoundingClientRect(),q=n.getBoundingClientRect();if(r.left<q.left||r.right>q.right)a.scrollIntoView({inline:'center',block:'nearest'})}}catch(e){}
  $('app').innerHTML=h1x(tab,viewMap()[tab]());document.querySelectorAll('#app input').forEach(i=>i.enterKeyHint=['s','va','vph'].includes(i.id)?'done':'next');if(tab=='inv'||tab=='sti')calc();if(tab=='fnd'){fres();const e=$('fq');if(e&&e.focus&&!FQ)e.focus()}if(tab=='ilog'||tab=='sls')dres();if(tab=='sls')svCalc();{const a=document.querySelector&&document.querySelector('#nav .on');if(a&&a.scrollIntoView)a.scrollIntoView({inline:'center',block:'nearest'})}flt()}
@@ -1136,7 +1136,7 @@ function takeNo(k){if(!SY.on||SY.role=='accountant'||SY.nr)return S.n[k]++;
  else{if(P.seq>=99999){P.dev=1+Math.floor(Math.random()*8e10);P.seq=0}v=-(P.dev*100000+(++P.seq))}
  poolPut(P);setTimeout(syFill,0);return v}
 let FILL=null;
-function syFill(){if(!SY.on||SY.role=='accountant'||SY.off||!SY.org)return Promise.resolve();if(FILL)return FILL;
+function syFill(){if(!SY.on||SY.role=='accountant'||SY.off||SY.exp||!SY.org)return Promise.resolve();if(FILL)return FILL;
  FILL=Promise.resolve().then(async()=>{try{for(const k of NK){if(poolLeft(poolGet(),k)>=4)continue;let last;
    try{last=+(await sbq('/rest/v1/rpc/reserve_nos',{m:'POST',b:{o:SY.org,k,n:NBLK,fl:Math.max(0,(S.n[k]||1)-1)}}))}
    catch(e){if(syMiss(e)){SY.nr=1;const P=poolGet();P.v68=0;poolPut(P);return}throw e}
@@ -1155,7 +1155,7 @@ function tmpApply(M){let c=0;const rp=(o,f,k)=>{if(o&&o[f]<0&&M[k]&&M[k][o[f]]!=
 async function syFix(){const T=tmpScan(),ks=Object.keys(T);if(!ks.length)return 0;const P=poolGet(),M=P.map,done=[];
  for(const k of ks){M[k]=M[k]||{};const need=[...T[k]].filter(t=>M[k][t]==null).sort((a,b)=>b-a);if(!need.length)continue;
   let res=null;if(!SY.nr){try{res=await sbq('/rest/v1/rpc/fix_temp_nos',{m:'POST',b:{o:SY.org,k,tmps:need,fl:Math.max(0,(S.n[k]||1)-1)}})}
-   catch(e){if(e.offline||e.auth)throw e;if(syMiss(e)){SY.nr=1;P.v68=0}else continue}}
+   catch(e){if(e.offline||e.auth||e.exp)throw e;if(syMiss(e)){SY.nr=1;P.v68=0}else continue}}
   if(SY.nr){res={};need.forEach(t=>res[t]=S.n[k]++)}
   need.forEach(t=>{const v=+(res||{})[t];if(v>0){M[k][t]=v;done.push(tmpTxt(t)+' ← '+v)}})}
  poolPut(P);
@@ -1166,7 +1166,7 @@ async function syFix(){const T=tmpScan(),ks=Object.keys(T);if(!ks.length)return 
 function syRender(){const a=document.activeElement,busy=($('m')&&$('m').style.display=='flex')||($('cf')&&$('cf').style.display=='flex')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));if(!busy){try{render()}catch(e){}}else toast('تم تثبيت الأرقام المؤقتة بأرقام نهائية')}
 
 let SS=null;try{SS=JSON.parse(localStorage.getItem(SKEY))}catch(e){}
-Object.assign(SY,{org:null,role:null,name:'',uid:null,email:'',base:{},ts:{},busy:0,pt:null,off:0,hid:[],need:0,poll:null,rej:[],mem:null,nr:0});
+Object.assign(SY,{org:null,role:null,name:'',uid:null,email:'',base:{},ts:{},busy:0,pt:null,off:0,hid:[],need:0,poll:null,rej:[],mem:null,nr:0,sub:null,exp:0,nsub:0,pa:0,subAt:0,subSk:0});
 
 /* ---------- الاتصال ---------- */
 let RFP=null;
@@ -1179,7 +1179,7 @@ async function sbq(path,o){o=o||{};const h=Object.assign({apikey:SBC.key,'Conten
  let r;try{r=await fetch(SBC.url+path,{method:o.m||'GET',headers:h,body:o.b===undefined?undefined:JSON.stringify(o.b)})}catch(e){throw{offline:true,msg:'لا يوجد اتصال بالإنترنت'}}
  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){j=t}
  if(!r.ok){if(r.status==401&&!o.anon&&!o.retry&&SS){try{await sbRefresh(true)}catch(e){throw e}return sbq(path,Object.assign({},o,{retry:1}))}
-  throw{st:r.status,j,msg:(j&&(j.error_description||j.msg||j.message||j.error))||('خطأ '+r.status),code:j&&(j.code||j.error_code)}}
+  const er={st:r.status,j,msg:(j&&(j.error_description||j.msg||j.message||j.error))||('خطأ '+r.status),code:j&&(j.code||j.error_code)};if(er.code=='TJEXP')er.exp=1;throw er}
  if(SY.off){SY.off=0;try{syBar()}catch(e){}}
  return j}
 const syErr=e=>{if(!e)return'خطأ';if(e.offline)return'لا يوجد اتصال بالإنترنت';const c=e.code||'',m=String(e.msg||'');
@@ -1189,6 +1189,7 @@ const syErr=e=>{if(!e)return'خطأ';if(e.offline)return'لا يوجد اتصا�
  if(c=='email_not_confirmed')return'أكّد بريدك الإلكتروني من الرسالة المرسلة إليك ثم سجّل دخولك';
  if(c=='over_email_send_rate_limit'||c=='over_request_rate_limit'||e.st==429)return'محاولات كثيرة، انتظر دقيقة وأعد المحاولة';
  if(c=='email_address_invalid'||/invalid.*email/i.test(m))return'الإيميل غير صحيح';
+ if(c=='TJEXP')return SUBX;
  if(c=='42501'||e.st==403)return'لا تملك صلاحية هذه العملية';
  return m};
 
@@ -1218,11 +1219,15 @@ function auNoOrg(){auShow(`${auBrand}<div class="card" style="text-align:right">
  <button class="alt" style="width:100%" onclick="syBoot()">تحديث بعد إضافتي</button>
  <hr style="border:0;border-top:1px solid var(--bd);margin:14px 0"><b>أنا المالك وأريد إنشاء منشأتي</b>
  <label>اسم المنشأة</label><input id="og_n" placeholder="مثال: مؤسسة النور للخضار"><label>اسمك</label><input id="og_w" placeholder="مثال: غيث">
+ <label>كود الاشتراك</label><input id="og_c" dir="ltr" style="text-align:left" placeholder="TJ-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+ <small class="mut" style="display:block;line-height:1.7;margin-top:4px">للحصول على كود (تجريبي 7 أيام، أو 3 شهور، أو سنة) تواصل مع <a href="https://wa.me/966508436562" target="_blank" rel="noopener">عين للبرمجيات</a>.</small>
  <div id="aue" class="neg" style="display:none;margin:8px 0;font-size:14px"></div>
  <button style="width:100%" id="og_b" onclick="auMkOrg()">إنشاء المنشأة</button>
  <button class="alt" style="width:100%;margin-top:8px" onclick="syOut(1)">تسجيل الخروج</button></div>`)}
-async function auMkOrg(){const n=$('og_n').value.trim(),w=$('og_w').value.trim();if(!n||!w)return auErr('اكتب اسم المنشأة واسمك');const b=$('og_b');b.disabled=true;
- try{await sbq('/rest/v1/rpc/create_org',{m:'POST',b:{nm:n,who:w}});await syAfterLogin()}catch(e){b.disabled=false;auErr(syErr(e))}}
+async function auMkOrg(){const n=$('og_n').value.trim(),w=$('og_w').value.trim(),c=(($('og_c')||{}).value||'').trim();if(!n||!w)return auErr('اكتب اسم المنشأة واسمك');const b=$('og_b');b.disabled=true;
+ try{try{await sbq('/rest/v1/rpc/create_org',{m:'POST',b:{nm:n,who:w,code:c||null}})}
+  catch(e){if(!syMiss(e))throw e;await sbq('/rest/v1/rpc/create_org',{m:'POST',b:{nm:n,who:w}})}// خادم بدون تحديث v69: التسجيل القديم بلا كود
+  await syAfterLogin()}catch(e){b.disabled=false;auErr(syErr(e))}}
 
 /* ---------- بعد الدخول ---------- */
 async function syBoot(){if(!SS)return auLogin('in');auShow(auBrand+'<div class="card" style="text-align:center">جاري التحميل...</div>');
@@ -1233,8 +1238,9 @@ async function syAfterLogin(){let me=null;
  if(!me)return auNoOrg();
  SY.org=me.org_id;SY.role=me.role;SY.name=me.display_name||'';SY.uid=SS.uid;SY.email=SS.email;
  try{localStorage.setItem(MKEY,JSON.stringify({uid:SY.uid,org:SY.org,role:SY.role,name:SY.name,email:SY.email}))}catch(e){}
+ subLoad();await Promise.all([syMySub(),syPltChk()]);
  await syPrepare()}
-function syOfflineStart(m){SY.org=m.org;SY.role=m.role;SY.name=m.name;SY.uid=m.uid;SY.email=m.email;SY.off=1;SY.nr=poolGet().v68===0?1:0;syLoadBase();syRole();SY.on=true;auHide();syTimer();go('home',1);setTimeout(syMark,400);toast('تعمل بدون اتصال، ستُرفع عملياتك عند عودة الإنترنت')}
+function syOfflineStart(m){SY.org=m.org;SY.role=m.role;SY.name=m.name;SY.uid=m.uid;SY.email=m.email;SY.off=1;SY.nr=poolGet().v68===0?1:0;subLoad();syLoadBase();syRole();SY.on=true;auHide();syTimer();go('home',1);setTimeout(syMark,400);toast('تعمل بدون اتصال، ستُرفع عملياتك عند عودة الإنترنت')}
 
 /* ---------- نسخة الخادم ---------- */
 async function syFetchAll(tbl,sel,extra){const out=[];for(let o=0;;o+=1000){let j;try{j=await sbq(`/rest/v1/${tbl}?select=${sel}&org_id=eq.${SY.org}${extra||''}&order=created_at.asc,id.asc`,{h:{Range:`${o}-${o+999}`,'Range-Unit':'items'}})}catch(e){if(e.st==416)break;throw e}out.push(...j);if(j.length<1000)break}return out}
@@ -1301,14 +1307,14 @@ async function syUpload(){const b=$('up_b'),st=$('up_s');b.disabled=true;
  catch(e){SY.on=false;b.disabled=false;st.innerHTML='<span class="neg">'+esc(syErr(e))+'</span>'}}
 
 /* ---------- الدفع (الإرسال إلى الخادم) ---------- */
-async function syPush(all,prog){if(!SY.on&&!all)return[];if(SY.role=='accountant')return[];if(SY.busy){SY.need=1;return[]}SY.busy=1;const rej=[];let n=0;
+async function syPush(all,prog){if(!SY.on&&!all)return[];if(SY.role=='accountant')return[];if(SY.exp&&!all)return[];if(SY.busy){SY.need=1;return[]}SY.busy=1;const rej=[];let n=0;
  try{
   let fx=0;OPT.forEach(([t,p])=>(oget(p)||[]).forEach(r=>{if(r&&r.id==null){r.id=uid();fx++}}));if(fx){SY.quiet=1;try{save()}finally{SY.quiet=0}}
   await syFix();
   for(const [t,p] of OPT){const B=SY.base[t]=SY.base[t]||{},chg=[];(oget(p)||[]).forEach(r=>{if(hasTmp(t,r))return;const k=String(r.id),h=ch(r);if(B[k]!==h)chg.push({k,h,r})});
    for(let i=0;i<chg.length;i+=60){const b=chg.slice(i,i+60);
     try{await sbq(`/rest/v1/${t}?on_conflict=org_id,app_id`,{m:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},b:b.map(x=>({org_id:SY.org,app_id:x.k,rec:x.r}))});b.forEach(x=>B[x.k]=x.h)}
-    catch(e){if(e.offline)throw e;if(e.auth)throw e;for(const x of b){try{await sbq(`/rest/v1/${t}?on_conflict=org_id,app_id`,{m:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},b:[{org_id:SY.org,app_id:x.k,rec:x.r}]});B[x.k]=x.h}catch(e2){if(e2.offline)throw e2;rej.push({t,k:x.k,e:e2})}}}
+    catch(e){if(e.offline||e.exp)throw e;if(e.auth)throw e;for(const x of b){try{await sbq(`/rest/v1/${t}?on_conflict=org_id,app_id`,{m:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},b:[{org_id:SY.org,app_id:x.k,rec:x.r}]});B[x.k]=x.h}catch(e2){if(e2.offline||e2.exp)throw e2;rej.push({t,k:x.k,e:e2})}}}
     n+=b.length;if(prog)prog(n)}}
   // القوائم
   const PB=SY.base.parties=SY.base.parties||{},cur=syPartList(),seen={},pch=[];
@@ -1316,19 +1322,19 @@ async function syPush(all,prog){if(!SY.on&&!all)return[];if(SY.role=='accountant
   const pfer={Prefer:(SY.role=='owner'?'resolution=merge-duplicates':'resolution=ignore-duplicates')+',return=minimal'};
   for(let i=0;i<pch.length;i+=100){const b=pch.slice(i,i+100),row=z=>({org_id:SY.org,kind:z.x.kind,name:z.x.name,rec:z.x.rec});
    try{await sbq('/rest/v1/parties?on_conflict=org_id,kind,name',{m:'POST',h:pfer,b:b.map(row)});b.forEach(z=>PB[z.k]=z.h)}
-   catch(e){if(e.offline||e.auth)throw e;for(const z of b){try{await sbq('/rest/v1/parties?on_conflict=org_id,kind,name',{m:'POST',h:pfer,b:[row(z)]});PB[z.k]=z.h}catch(e2){if(e2.offline)throw e2;PB[z.k]=z.h;rej.push({t:'parties',k:z.k,e:e2})}}}}
-  if(SY.role=='owner'){for(const k of Object.keys(PB)){if(seen[k])continue;const[kind,...nm]=k.split('|'),name=nm.join('|');try{await sbq(`/rest/v1/parties?org_id=eq.${SY.org}&kind=eq.${kind}&name=eq.${encodeURIComponent(name)}`,{m:'DELETE'});delete PB[k]}catch(e){if(e.offline)throw e;rej.push({t:'parties',k,e})}}}
+   catch(e){if(e.offline||e.auth||e.exp)throw e;for(const z of b){try{await sbq('/rest/v1/parties?on_conflict=org_id,kind,name',{m:'POST',h:pfer,b:[row(z)]});PB[z.k]=z.h}catch(e2){if(e2.offline||e2.exp)throw e2;PB[z.k]=z.h;rej.push({t:'parties',k:z.k,e:e2})}}}}
+  if(SY.role=='owner'){for(const k of Object.keys(PB)){if(seen[k])continue;const[kind,...nm]=k.split('|'),name=nm.join('|');try{await sbq(`/rest/v1/parties?org_id=eq.${SY.org}&kind=eq.${kind}&name=eq.${encodeURIComponent(name)}`,{m:'DELETE'});delete PB[k]}catch(e){if(e.offline||e.exp)throw e;rej.push({t:'parties',k,e})}}}
   if(SY.role=='owner'){
    const PN=SY.base.pins=SY.base.pins||{},cp={};(S.pins||[]).forEach(r=>cp[r.m]=r);
-   for(const m of Object.keys(cp)){const h=ch(cp[m]);if(PN[m]===h)continue;try{await sbq('/rest/v1/pins?on_conflict=org_id,month',{m:'POST',h:{Prefer:'resolution=ignore-duplicates,return=minimal'},b:[{org_id:SY.org,month:m,rec:cp[m]}]});PN[m]=h}catch(e){if(e.offline)throw e;PN[m]=h;rej.push({t:'pins',k:m,e})}}
-   for(const m of Object.keys(PN)){if(cp[m])continue;try{await sbq(`/rest/v1/pins?org_id=eq.${SY.org}&month=eq.${m}`,{m:'DELETE'});delete PN[m]}catch(e){if(e.offline)throw e;rej.push({t:'pins',k:m,e})}}
-   const cg=syCfg(),hc=ch(cg);if(SY.base.cfg!==hc){try{await sbq(`/rest/v1/org_settings?org_id=eq.${SY.org}`,{m:'PATCH',h:{Prefer:'return=minimal'},b:{data:cg}});SY.base.cfg=hc}catch(e){if(e.offline)throw e;SY.base.cfg=hc;rej.push({t:'org_settings',k:'cfg',e})}}}
+   for(const m of Object.keys(cp)){const h=ch(cp[m]);if(PN[m]===h)continue;try{await sbq('/rest/v1/pins?on_conflict=org_id,month',{m:'POST',h:{Prefer:'resolution=ignore-duplicates,return=minimal'},b:[{org_id:SY.org,month:m,rec:cp[m]}]});PN[m]=h}catch(e){if(e.offline||e.exp)throw e;PN[m]=h;rej.push({t:'pins',k:m,e})}}
+   for(const m of Object.keys(PN)){if(cp[m])continue;try{await sbq(`/rest/v1/pins?org_id=eq.${SY.org}&month=eq.${m}`,{m:'DELETE'});delete PN[m]}catch(e){if(e.offline||e.exp)throw e;rej.push({t:'pins',k:m,e})}}
+   const cg=syCfg(),hc=ch(cg);if(SY.base.cfg!==hc){try{await sbq(`/rest/v1/org_settings?org_id=eq.${SY.org}`,{m:'PATCH',h:{Prefer:'return=minimal'},b:{data:cg}});SY.base.cfg=hc}catch(e){if(e.offline||e.exp)throw e;SY.base.cfg=hc;rej.push({t:'org_settings',k:'cfg',e})}}}
   // المسودات
   const DB=SY.base.drafts=SY.base.drafts||{};
   for(const [k,fl] of DRK){const v=S[fl];if(v===undefined)continue;const h=ch(v);if(DB[k]===h)continue;
-   try{await sbq('/rest/v1/drafts?on_conflict=org_id,user_id,kind',{m:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},b:[{org_id:SY.org,user_id:SY.uid,kind:k,rec:v,updated_at:new Date().toISOString()}]});DB[k]=h}catch(e){if(e.offline)throw e;DB[k]=h;rej.push({t:'drafts',k,e})}}
+   try{await sbq('/rest/v1/drafts?on_conflict=org_id,user_id,kind',{m:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},b:[{org_id:SY.org,user_id:SY.uid,kind:k,rec:v,updated_at:new Date().toISOString()}]});DB[k]=h}catch(e){if(e.offline||e.exp)throw e;DB[k]=h;rej.push({t:'drafts',k,e})}}
   syBaseSave();syBar()
- }catch(e){if(e.offline){SY.off=1;syBar()}else if(e.auth){auLogin('in',e.msg)}else{toast(syErr(e))}return rej}
+ }catch(e){if(e.offline){SY.off=1;syBar()}else if(e.auth){auLogin('in',e.msg)}else if(e.exp){subExp()}else{toast(syErr(e))}return rej}
  finally{SY.busy=0;if(SY.need){SY.need=0;syMark()}}
  if(!SY.off)setTimeout(syFill,0);
  if(rej.length&&!all){SY.rej=rej;await syRevert(rej)}
@@ -1346,6 +1352,7 @@ function syMark(){if(SY.quiet||!SY.on)return;clearTimeout(SY.pt);SY.pt=setTimeou
 /* ---------- التحديث الدوري من الأجهزة الأخرى ---------- */
 async function syPull(){if(!SY.on||SY.busy||document.hidden)return;
  if(SY.off){try{await sbq('/rest/v1/members?select=role&user_id=eq.'+SY.uid)}catch(e){return}}
+ if(!SY.nsub&&(SY.exp||Date.now()-SY.subAt>60000))await syMySub();
  await syPush();if(SY.off)return
  let changed=0;
  try{
@@ -1367,26 +1374,28 @@ function syTimer(){clearInterval(SY.poll);SY.poll=setInterval(syPull,20000);addE
 /* ---------- الأدوار في الواجهة ---------- */
 const SC0=JSON.parse(JSON.stringify(SC));
 function syRole(){const R=SY.role,own=R=='owner',acc=R=='accountant';
- const hid=own?[]:['ob','set','sct','sbk','rpn','sus'];if(!own&&!acc)hid.push('aud');if(acc)hid.push('sti','sdy','dmg','inv','vs','vq','vch','jrn');SY.hid=hid;
- const L=JSON.parse(JSON.stringify(SC0)).filter(s=>own||s.id!='ob');
- L.forEach(s=>{if(s.id=='set'){s.subs=own?s.subs.concat([['sus','المستخدمون']]):s.subs.filter(x=>x[0]=='sme')}else s.subs=s.subs.filter(x=>!hid.includes(x[0]));if(s.id=='log'&&(own||acc))s.subs=s.subs.concat([['aud','سجل التدقيق']])});
+ const hid=own?[]:['ob','set','sct','sbk','rpn','sus'];if(!own&&!acc)hid.push('aud');if(acc||SY.exp)hid.push('sti','sdy','dmg','inv','vs','vq','vch','jrn');
+ if(SY.exp&&own)hid.push('ob');if(!own||!SY.sub)hid.push('ssub');if(!SY.pa)hid.push('plt');SY.hid=hid;
+ const L=JSON.parse(JSON.stringify(SC0)).filter(s=>s.id!='ob'||!hid.includes('ob'));
+ L.forEach(s=>{if(s.id=='set'){s.subs=own?s.subs.concat([['sus','المستخدمون']]):s.subs.filter(x=>x[0]=='sme');if(!hid.includes('ssub'))s.subs.push(['ssub','الاشتراك']);if(SY.pa)s.subs.push(['plt','لوحة المنصة'])}else s.subs=s.subs.filter(x=>!hid.includes(x[0]));if(s.id=='log'&&(own||acc))s.subs=s.subs.concat([['aud','سجل التدقيق']])});
  SC.splice(0,SC.length,...L.filter(s=>s.subs.length));LSUB={}}
 const syCan=t=>!(SY.on&&SY.hid.includes(t));
 const syRoleBar=()=>SY.on?`<div class="card" style="margin-top:12px;text-align:center"><div style="font-size:14px">👤 <b>${esc(SY.name||SY.email)}</b> · ${RN[SY.role]||''} · <span id="sybar">${SY.off?'<b class="neg">بدون اتصال</b>':'<span class="pos">متصل ✓</span>'}</span></div>${SY.role=='accountant'?'<small class="mut">حسابك للعرض فقط</small><br>':''}<button class="alt sm" style="margin-top:6px" onclick="syOut()">تسجيل الخروج</button></div>`:'';
 function syBar(){const e=$('sybar');if(e)e.innerHTML=SY.off?'<b class="neg">بدون اتصال</b>':'<span class="pos">متصل ✓</span>'}
-function syRo(){toast('حسابك للعرض فقط، لا يمكنك التعديل');setTimeout(()=>{if(adoptStore())render()},0)}
-function syOut(force){const d=(()=>{let n=0;OPT.forEach(([t,p])=>(oget(p)||[]).forEach(r=>{if(ch(r)!==(SY.base[t]||{})[String(r.id)])n++}));return n})();
+function syRo(){toast(SY.exp&&SY.role!='accountant'?SUBX:'حسابك للعرض فقط، لا يمكنك التعديل');setTimeout(()=>{if(adoptStore())render()},0)}
+function syPend(){let n=0;OPT.forEach(([t,p])=>(oget(p)||[]).forEach(r=>{if(ch(r)!==(SY.base[t]||{})[String(r.id)])n++}));return n}
+function syOut(force){const d=syPend();
  if(force)return syOut2();
  ask(d?'فيه '+d+' عملية لم تُرفع بعد (لا يوجد اتصال). إذا خرجت الآن قد تضيع. هل تريد الخروج؟':'تسجيل الخروج؟',syOut2)}
 async function syOut2(){try{if(SS)await fetch(SBC.url+'/auth/v1/logout',{method:'POST',headers:{apikey:SBC.key,Authorization:'Bearer '+SS.access}})}catch(e){}
- const own=SY.role=='owner';SS=null;SY.on=false;try{localStorage.removeItem(SKEY);localStorage.removeItem(MKEY);localStorage.removeItem(BKEY);if(!own){localStorage.removeItem(K);localStorage.removeItem(REVK)}}catch(e){}
+ const own=SY.role=='owner';SS=null;SY.on=false;try{localStorage.removeItem(SKEY);localStorage.removeItem(MKEY);localStorage.removeItem(BKEY);localStorage.removeItem(SUBK);if(!own){localStorage.removeItem(K);localStorage.removeItem(REVK)}}catch(e){}
  if(!own){try{await IDB.put('')}catch(e){}}location.reload()}
 
-function syMenu(){mBox(`<b>👤 ${esc(SY.name||SY.email)}</b><div class="mut" style="margin:6px 0;line-height:1.9">${RN[SY.role]||''}<br><span dir="ltr">${esc(SY.email||'')}</span><br><span id="sybar2">${SY.off?'<b class="neg">بدون اتصال</b>':'<span class="pos">متصل ✓</span>'}</span>${SY.role=='accountant'?'<br>حسابك للعرض فقط':''}</div>${SY.role=='owner'?'<button class="alt" style="width:100%;margin-bottom:8px" onclick="$(\'m\').style.display=\'none\';goU(\'sus\')">المستخدمون</button>':''}<button class="alt" style="width:100%;margin-bottom:8px" onclick="$('m').style.display='none';syOut()">تسجيل الخروج</button><button style="width:100%" onclick="$('m').style.display='none'">إغلاق</button>`)}
+function syMenu(){mBox(`<b>👤 ${esc(SY.name||SY.email)}</b><div class="mut" style="margin:6px 0;line-height:1.9">${RN[SY.role]||''}<br><span dir="ltr">${esc(SY.email||'')}</span><br><span id="sybar2">${SY.off?'<b class="neg">بدون اتصال</b>':'<span class="pos">متصل ✓</span>'}</span>${SY.role=='accountant'?'<br>حسابك للعرض فقط':''}</div>${SY.role=='owner'?'<button class="alt" style="width:100%;margin-bottom:8px" onclick="$(\'m\').style.display=\'none\';goU(\'sus\')">المستخدمون</button>':''}${syCan('ssub')?'<button class="alt" style="width:100%;margin-bottom:8px" onclick="$(\'m\').style.display=\'none\';goU(\'ssub\')">الاشتراك</button>':''}${syCan('plt')?'<button class="alt" style="width:100%;margin-bottom:8px" onclick="$(\'m\').style.display=\'none\';goU(\'plt\')">لوحة المنصة</button>':''}<button class="alt" style="width:100%;margin-bottom:8px" onclick="$('m').style.display='none';syOut()">تسجيل الخروج</button><button style="width:100%" onclick="$('m').style.display='none'">إغلاق</button>`)}
 
 /* ---------- سجل التدقيق (للمالك والمحاسب) ---------- */
-const AUDT={sales:'بيع',stock:'مخزون',vouchers:'سند',expenses:'مصروف',damages:'تالف',journals:'قيد',opening_bals:'رصيد افتتاحي',box_transfers:'تحويل صندوق',box_deposits:'إيداع/سحب',box_counts:'جرد صندوق',numbers:'ترقيم'};
-const AUDA={add:'إضافة',edit:'تعديل',cancel:'إلغاء',fixno:'تثبيت رقم مؤقت'};
+const AUDT={sales:'بيع',stock:'مخزون',vouchers:'سند',expenses:'مصروف',damages:'تالف',journals:'قيد',opening_bals:'رصيد افتتاحي',box_transfers:'تحويل صندوق',box_deposits:'إيداع/سحب',box_counts:'جرد صندوق',numbers:'ترقيم',subscription:'الاشتراك'};
+const AUDA={add:'إضافة',edit:'تعديل',cancel:'إلغاء',fixno:'تثبيت رقم مؤقت',sub:'اشتراك'};
 let AUD={rows:[],ppl:{}};
 function vAudit(){if(!SY.on||!['owner','accountant'].includes(SY.role))return'<h1>سجل التدقيق</h1><div class="card">للمالك والمحاسب فقط</div>';setTimeout(()=>syAudLoad(0),0);
  return`<h1>سجل التدقيق</h1><div class="card mut" style="font-size:13px;line-height:1.8">كل عملية تصل للخادم تُسجَّل هنا تلقائياً: من أضافها أو عدّلها أو ألغاها ومتى (بتوقيت الرياض). لا يمكن تعديل هذا السجل ولا حذفه.</div><div class="card" id="aud_l">جاري التحميل...</div><button class="alt" id="aud_m" style="width:100%;display:none" onclick="syAudLoad(1)">عرض المزيد</button>`}
@@ -1399,7 +1408,7 @@ function audWhat(t,ref){const id=String(ref),fd=a=>(a||[]).find(r=>String(r.id)=
  if(t=='damages'){const d=fd(S.dmg);return d?f(d.q)+(d.n?' · '+d.n:''):''}
  if(t=='numbers')return({i:'فواتير البيع',q:'سندات القبض',s:'سندات الصرف',j:'القيود',d:'دفعات المخزون',p:'فواتير المشتريات'})[ref]||'';
  return''}
-function audRow(r){const p=AUD.ppl[r.user_id],who=p?(p.display_name||'—')+' ('+(RN[p.role]||'')+')':'مستخدم محذوف',
+function audRow(r){const p=AUD.ppl[r.user_id],who=p?(p.display_name||'—')+' ('+(RN[p.role]||'')+')':r.action=='sub'?'إدارة المنصة':'مستخدم محذوف',
  at=(()=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(r.at)).replace(',','')}catch(e){return r.at}})(),
  w=audWhat(r.tbl,r.ref),cl=r.action=='cancel'?'neg':r.action=='add'?'pos':'';
  return`<div class="li" style="align-items:flex-start"><div><b class="${cl}">${esc(AUDA[r.action]||r.action)}</b> · ${esc(AUDT[r.tbl]||r.tbl||'')}${w?`<small style="display:block">${esc(w)}</small>`:''}${r.note?`<small style="display:block">${esc(r.note)}</small>`:''}<small class="mut" style="display:block">👤 ${esc(who)}</small></div><small class="mut" dir="ltr" style="white-space:nowrap">${esc(at)}</small></div>`}
@@ -1409,6 +1418,82 @@ async function syAudLoad(more){const e=$('aud_l');if(!e)return;
   const j=await sbq(`/rest/v1/audit_log?select=id,user_id,at,tbl,ref,action,note&org_id=eq.${SY.org}${last?'&id=lt.'+last:''}&order=id.desc`,{h:{Range:'0-99','Range-Unit':'items'}})||[];
   AUD.rows=AUD.rows.concat(j);if(!$('aud_l'))return;$('aud_l').innerHTML=AUD.rows.length?AUD.rows.map(audRow).join(''):'لا توجد عمليات بعد';const mb=$('aud_m');if(mb)mb.style.display=j.length>=100?'block':'none'}
  catch(x){const e2=$('aud_l');if(e2)e2.innerHTML='<span class="neg">'+esc(syErr(x))+'</span>'}}
+
+/* ---------- الاشتراك (v69) ----------
+ الخادم هو الحكم: منشأة منتهية الاشتراك يرفض الخادم أي كتابة فيها (رمز TJEXP). هنا فقط نعكس الحالة في الواجهة:
+ قراءة وتصدير فقط، ولا نرسل شيئاً، ولا نرجع أي سجل محلي (العمليات غير المرفوعة تبقى على الجهاز وتُرفع بعد التجديد).
+ خادم بدون تحديث v69 (my_sub غير موجودة): كأن الاشتراك ساري دائماً. */
+const SUBK='tj_sub',SUBX='انتهى الاشتراك: البرنامج للعرض والتصدير فقط حتى التجديد';
+const SKN={lifetime:'دائم',trial:'تجريبي 7 أيام',m3:'3 شهور',y1:'سنة',custom:'مخصص'};
+const subDate=t=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t))}catch(e){return String(t||'').slice(0,10)}};
+const subDays=()=>{const s=SY.sub;if(!s||!s.ends)return null;return Math.max(0,Math.ceil((Date.parse(s.ends)-(Date.now()+(SY.subSk||0)))/864e5))};
+function subCalc(){const s=SY.sub;SY.exp=s&&(s.active===false||(s.ends&&Date.parse(s.ends)<=Date.now()+(SY.subSk||0)))?1:0}
+function subSet(j){const was=SY.exp;SY.sub=j&&typeof j=='object'&&!Array.isArray(j)?j:null;
+ if(SY.sub&&SY.sub.now){const sk=Date.parse(SY.sub.now)-Date.now();if(!isNaN(sk))SY.subSk=sk}SY.subAt=Date.now();subCalc();
+ try{localStorage.setItem(SUBK,JSON.stringify({org:SY.org,s:SY.sub,sk:SY.subSk||0}))}catch(e){}
+ if(SY.on&&was!=SY.exp)subChanged()}
+function subLoad(){try{const x=JSON.parse(localStorage.getItem(SUBK));if(x&&x.org==SY.org){SY.sub=x.s||null;SY.subSk=+x.sk||0;subCalc()}}catch(e){}}
+function subChanged(){syRole();const a=document.activeElement,busy=($('m')&&$('m').style.display=='flex')||($('cf')&&$('cf').style.display=='flex')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+ if(!syCan(tab))go('home',1);else if(!busy){try{render()}catch(e){}}
+ if(SY.exp)toast(SUBX);else{toast('الاشتراك ساري ✓');setTimeout(syMark,300);setTimeout(syFill,600)}}
+// رفض الخادم بـ TJEXP والواجهة تظن الاشتراك سارياً: نعتبره منتهياً ونتحقق من الخادم في الدورة القادمة
+function subExp(){subSet(Object.assign({kind:null},SY.sub||{},{active:false,now:new Date(Date.now()+(SY.subSk||0)).toISOString()}));SY.subAt=0}
+async function syMySub(){if(SY.nsub||!SY.org)return;
+ try{subSet(await sbq('/rest/v1/rpc/my_sub',{m:'POST',b:{o:SY.org}}))}catch(e){if(syMiss(e)){SY.nsub=1;subSet(null)}}}
+async function syPltChk(){try{SY.pa=(await sbq('/rest/v1/rpc/is_platform_admin',{m:'POST',b:{}}))===true?1:0}catch(e){SY.pa=0}}
+function subBanner(){if(!SY.on||!SY.sub)return'';const own=SY.role=='owner';
+ if(SY.exp){const n=syPend();return`<div class="warn" id="sub_bn"><b class="neg">انتهى الاشتراك</b> — البرنامج الآن للعرض والتصدير فقط، وبياناتك كلها محفوظة ولا يُحذف منها شيء.${n?`<br>${n} عملية محفوظة على هذا الجهاز وستُرفع تلقائياً بعد التجديد.`:''}<br>${own?`<button class="sm" style="margin-top:6px" onclick="goU('ssub')">تجديد بكود</button>`:'تواصل مع مالك المنشأة لتجديد الاشتراك.'}</div>`}
+ const d=subDays();if(d!=null&&d<=7)return`<div class="warn" id="sub_bn">يتبقى على انتهاء الاشتراك ${d} ${d==1?'يوم':d==2?'يومان':'أيام'} (حتى ${esc(subDate(SY.sub.ends))}).${own?` <button class="sm alt" onclick="goU('ssub')">تجديد</button>`:' تواصل مع مالك المنشأة للتجديد.'}</div>`;
+ return''}
+function vSub(){if(!SY.on||SY.role!='owner')return'<h1>الاشتراك</h1><div class="card">للمالك فقط</div>';
+ if(Date.now()-SY.subAt>5000)setTimeout(()=>syMySub().then(()=>{if(tab=='ssub'&&!(document.activeElement&&document.activeElement.id=='sb_c'))render()}),0);
+ const s=SY.sub||{},d=subDays(),life=s.kind=='lifetime';
+ return`<h1>الاشتراك</h1><div class="card" id="sb_st"><div class="li"><span>نوع الاشتراك</span><b>${esc(SKN[s.kind]||'—')}</b></div>
+ <div class="li"><span>الحالة</span><b class="${SY.exp?'neg':'pos'}">${SY.exp?'منتهي — للعرض والتصدير فقط':'ساري'}</b></div>
+ ${life?'<div class="li"><span>ينتهي</span><b>لا ينتهي</b></div>':`<div class="li"><span>ينتهي في</span><b dir="ltr">${s.ends?esc(subDate(s.ends)):'—'}</b></div>${d!=null&&!SY.exp?`<div class="li"><span>المتبقي</span><b>${d} يوم</b></div>`:''}`}</div>
+ ${life?'<div class="card mut">اشتراك منشأتك دائم ولا يحتاج تجديداً.</div>':`<div class="card"><b>تجديد بكود</b><small class="mut" style="display:block;margin:4px 0;line-height:1.7">أدخل كود 3 شهور أو سنة. المدة تُضاف على المتبقي من اشتراكك (أو تبدأ من اليوم إذا كان منتهياً). للحصول على كود تواصل مع <a href="https://wa.me/966508436562" target="_blank" rel="noopener">عين للبرمجيات</a>.</small>
+ <input id="sb_c" dir="ltr" style="text-align:left" placeholder="TJ-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" onkeydown="if(event.key=='Enter')syRedeem()">
+ <div id="sb_x" class="neg" style="display:none;margin:6px 0"></div><button id="sb_b" style="width:100%;margin-top:8px" onclick="syRedeem()">تفعيل الكود</button></div>`}`}
+async function syRedeem(){const c=(($('sb_c')||{}).value||'').trim(),b=$('sb_b'),x=$('sb_x');x.style.display='none';if(!c){x.textContent='أدخل كود الاشتراك';x.style.display='block';return}
+ b.disabled=true;try{const j=await sbq('/rest/v1/rpc/redeem_code',{m:'POST',b:{o:SY.org,code:c}});subSet(j);if(tab=='ssub')render();toast('تم التجديد ✓'+(j&&j.ends?' حتى '+subDate(j.ends):''))}
+ catch(e){b.disabled=false;x.textContent=syErr(e);x.style.display='block'}}
+
+/* ---------- لوحة المنصة (لمدير المنصة فقط — الحماية الحقيقية في الخادم) ---------- */
+let PLT={orgs:[],codes:[],last:[]};
+function vPlt(){if(!SY.on||!SY.pa)return'<h1>لوحة المنصة</h1><div class="card">لمدير المنصة فقط</div>';setTimeout(pltLoad,0);
+ return`<h1>لوحة المنصة</h1><div class="card"><b>توليد أكواد اشتراك</b>
+ <label>النوع</label><select id="pl_k"><option value="trial">تجريبي 7 أيام (للتسجيل الجديد فقط)</option><option value="m3">3 شهور</option><option value="y1">سنة</option></select>
+ <label>العدد (1 – 50)</label><input id="pl_n" type="number" inputmode="numeric" min="1" max="50" value="1">
+ <label>ملاحظة (اختياري، مثل اسم العميل)</label><input id="pl_t" maxlength="120">
+ <div id="pl_x" class="neg" style="display:none;margin:6px 0"></div><button id="pl_b" style="width:100%;margin-top:8px" onclick="pltMake()">توليد</button><div id="pl_o"></div></div>
+ <h2>المنشآت</h2><div class="card" id="pl_g">جاري التحميل...</div><h2>الأكواد</h2><div class="card" id="pl_c">جاري التحميل...</div>`}
+const pltSt=o=>!o.kind?'<b class="neg">بلا اشتراك</b>':o.kind=='lifetime'?'<b class="pos">دائم</b>':`<b class="${o.active?'pos':'neg'}">${esc(SKN[o.kind]||o.kind)} · ${o.active?'حتى':'انتهى'} <span dir="ltr">${esc(subDate(o.ends))}</span></b>`;
+async function pltLoad(){const g=$('pl_g'),c=$('pl_c');if(!g||!c)return;
+ try{const [o,k]=await Promise.all([sbq('/rest/v1/rpc/plt_orgs',{m:'POST',b:{}}),sbq('/rest/v1/rpc/plt_codes',{m:'POST',b:{}})]);PLT.orgs=o||[];PLT.codes=k||[];if(!$('pl_g'))return;
+  $('pl_g').innerHTML=PLT.orgs.length?PLT.orgs.map((x,i)=>`<div class="li" style="align-items:center"><div><b>${esc(x.name)}</b><small dir="ltr" style="display:block;text-align:right">${esc(x.owners||'—')}</small><small class="mut" style="display:block">${+x.members||0} مستخدم · أُنشئت ${esc(subDate(x.created_at))}</small><small style="display:block">${pltSt(x)}</small></div><button class="alt sm" onclick="pltOrg(${i})">تعديل</button></div>`).join(''):'لا توجد منشآت';
+  $('pl_c').innerHTML=PLT.codes.length?PLT.codes.map((x,i)=>`<div class="li" style="align-items:center"><div><b dir="ltr">TJ-····-····-${esc(x.hint)}</b> · ${esc(SKN[x.kind]||x.kind)}${x.note?`<small style="display:block">${esc(x.note)}</small>`:''}<small class="mut" style="display:block">${x.revoked_at?'<span class="neg">ملغى</span>':x.used_at?'مستخدم'+(x.org_name?' في «'+esc(x.org_name)+'»':'')+' · '+esc(subDate(x.used_at)):'<span class="pos">متاح</span>'} · أُنشئ ${esc(subDate(x.created_at))}</small></div>${!x.used_at&&!x.revoked_at?`<button class="x" title="إلغاء الكود" onclick="pltRevoke(${i})">×</button>`:''}</div>`).join(''):'لا توجد أكواد بعد'}
+ catch(e){const t='<span class="neg">'+esc(syErr(e))+'</span>';if($('pl_g'))$('pl_g').innerHTML=t;if($('pl_c'))$('pl_c').innerHTML=t}}
+async function pltMake(){const k=$('pl_k').value,n=Math.floor(num('pl_n')),t=$('pl_t').value.trim(),b=$('pl_b'),x=$('pl_x');x.style.display='none';
+ if(!(n>=1&&n<=50)){x.textContent='العدد من 1 إلى 50';x.style.display='block';return}b.disabled=true;
+ try{const L=await sbq('/rest/v1/rpc/plt_make_codes',{m:'POST',b:{kind:k,n,note:t||null}});PLT.last=Array.isArray(L)?L:[];
+  $('pl_o').innerHTML=`<div class="warn" style="margin-top:10px"><b>انسخ الأكواد الآن — لن تظهر مرة أخرى</b> (الخادم يحفظ بصمة الكود فقط).<div id="pl_codes" dir="ltr" style="text-align:left;font-family:monospace;font-size:15px;line-height:1.9;margin:8px 0;user-select:all">${PLT.last.map(esc).join('<br>')}</div><button class="sm" onclick="pltCopy()">نسخ الكل</button></div>`;
+  $('pl_t').value='';pltLoad()}
+ catch(e){x.textContent=syErr(e);x.style.display='block'}finally{b.disabled=false}}
+function pltCopy(){const t=PLT.last.join('\n'),ok=()=>toast('تم النسخ ✓');try{navigator.clipboard.writeText(t).then(ok,()=>toast('حدد الأكواد وانسخها يدوياً'))}catch(e){toast('حدد الأكواد وانسخها يدوياً')}}
+function pltRevoke(i){const c=PLT.codes[i];if(!c)return;ask('إلغاء الكود …'+esc(c.hint)+'؟ لن يمكن استخدامه بعد ذلك.',async()=>{try{await sbq('/rest/v1/rpc/plt_revoke_code',{m:'POST',b:{cid:c.id}});toast('تم إلغاء الكود ✓')}catch(e){toast(syErr(e))}pltLoad()})}
+function pltOrg(i){const o=PLT.orgs[i];if(!o)return;
+ mBox(`<b>اشتراك «${esc(o.name)}»</b><div class="mut" style="margin:6px 0">${pltSt(o)}</div>
+ <label>تمديد بعدد أيام</label><div class="row" style="gap:6px"><input id="po_d" type="number" inputmode="numeric" min="1" max="3660" value="30"><button class="sm" onclick="pltSet(${i},'extend')">تمديد</button></div>
+ <label>حتى تاريخ (نهاية اليوم بتوقيت الرياض)</label><div class="row" style="gap:6px"><input id="po_u" type="date"><button class="sm" onclick="pltSet(${i},'until')">تعيين</button></div>
+ <div id="po_x" class="neg" style="display:none;margin:6px 0"></div>
+ <button style="width:100%;margin-top:10px" onclick="pltSet(${i},'lifetime')">اجعله دائماً</button>
+ <button style="width:100%;margin-top:8px;background:var(--neg);color:#fff" onclick="pltSet(${i},'stop')">إيقاف الآن (قراءة فقط)</button>
+ <button class="alt" style="width:100%;margin-top:8px" onclick="$('m').style.display='none'">إغلاق</button>`)}
+async function pltSet(i,act){const o=PLT.orgs[i];if(!o)return;const x=$('po_x'),b={o:o.org_id,act};
+ if(act=='extend'){const d=Math.floor(num('po_d'));if(!(d>=1&&d<=3660)){x.textContent='عدد الأيام من 1 إلى 3660';x.style.display='block';return}b.days=d}
+ if(act=='until'){const u=$('po_u').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(u)){x.textContent='اختر التاريخ';x.style.display='block';return}b.until=u}
+ const run=async()=>{try{await sbq('/rest/v1/rpc/plt_set_sub',{m:'POST',b});$('m').style.display='none';toast('تم ✓');if(o.org_id==SY.org)await syMySub()}catch(e){if(x&&$('m').style.display=='flex'){x.textContent=syErr(e);x.style.display='block'}else toast(syErr(e))}pltLoad()};
+ if(act=='stop')ask('إيقاف اشتراك «'+esc(o.name)+'» الآن؟ تصبح المنشأة للعرض والتصدير فقط حتى التجديد.',run);else run()}
 
 /* ---------- شاشة المستخدمين (للمالك) ---------- */
 function vUsers(){if(SY.role!='owner')return'<h1>المستخدمون</h1><div class="card">للمالك فقط</div>';setTimeout(syUsersLoad,0);

@@ -121,7 +121,7 @@ class H(BaseHTTPRequestHandler):
                 if isinstance(v,list) and all(isinstance(x,(int,float)) and not isinstance(x,bool) for x in v): return q('{'+','.join(str(int(x)) for x in v)+'}')
                 return q(v if not isinstance(v,(dict,list)) else json.dumps(v))
             args=', '.join('%s => %s'%(ident(k),arg(v)) for k,v in b.items())
-            if fn in('"list_members"','"audit_people"'):
+            if fn in('"list_members"','"audit_people"','"plt_orgs"','"plt_codes"'):
                 r=run("select coalesce(json_agg(t),'[]'::json) from %s(%s) t;"%(fn,args),uid,role); return self.out(200,r.encode())
             try: r=run("select %s(%s);"%(fn,args),uid,role)
             except PgErr as e:
@@ -129,6 +129,7 @@ class H(BaseHTTPRequestHandler):
                 raise
             if re.fullmatch(r'[0-9a-f-]{36}',r): return self.out(200,json.dumps(r).encode())
             if re.fullmatch(r'-?\d+',r): return self.out(200,r.encode())
+            if r in('t','f'): return self.out(200,b'true' if r=='t' else b'false')
             if r[:1] in('{','['): return self.out(200,r.encode())
             return self.out(204)
         t=ident(p)
