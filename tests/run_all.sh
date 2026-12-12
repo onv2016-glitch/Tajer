@@ -12,9 +12,15 @@ $PS -d tj -f tests/sql/prelude.sql >/dev/null 2>&1; $PS -d tj -f db/supabase_sch
 $PS -d tj -At -f tests/sql/tests.sql >/dev/null 2>&1
 SQLR=$($PS -d tj -At -c "select count(*) filter (where ok), count(*) from t.res" 2>&1)
 say "[SQL/RLS] ناجح|الكل = $SQLR"; case "$SQLR" in *"|"*) a=${SQLR%%|*}; b=${SQLR##*|}; [ "$a" = "$b" ] || FAIL=1;; *) FAIL=1;; esac
+# 1ب) اختبارات تحديث v68 (الترقيم الموحّد وسجل التدقيق) على قاعدة فيها كل التحديثات
+$PS -d template1 -c 'drop database if exists tj3' -c 'create database tj3' >/dev/null
+for f in tests/sql/prelude.sql db/supabase_schema.sql db/supabase_patch_v67.sql db/supabase_patch_v68.sql db/supabase_patch_v68.sql; do $PS -d tj3 -f $f >/dev/null 2>&1 || { say "تعذر تطبيق $f"; FAIL=1; }; done
+$PS -d tj3 -At -f tests/sql/tests_v68.sql >/dev/null 2>&1
+SQLR=$($PS -d tj3 -At -c "select count(*) filter (where ok), count(*) from t.res" 2>&1)
+say "[SQL/v68] ناجح|الكل = $SQLR"; case "$SQLR" in *"|"*) a=${SQLR%%|*}; b=${SQLR##*|}; [ "$a" = "$b" ] && [ "$b" -gt 0 ] || FAIL=1;; *) FAIL=1;; esac
 # 2) بيئة الاختبار الكاملة (قاعدة + محاكي Supabase + خادم صفحات)
 $PS -d template1 -c 'drop database if exists tj2' -c 'create database tj2' >/dev/null
-for f in tests/sql/prelude.sql db/supabase_schema.sql db/supabase_patch_v67.sql; do $PS -d tj2 -f $f >/dev/null 2>&1; done
+for f in tests/sql/prelude.sql db/supabase_schema.sql db/supabase_patch_v67.sql db/supabase_patch_v68.sql; do $PS -d tj2 -f $f >/dev/null 2>&1; done
 pkill -f "sbmock.py 54400" 2>/dev/null; pkill -f "http.server 8099" 2>/dev/null; sleep 0.5
 (cd tests/mock && nohup python3 sbmock.py 54400 tj2 >/tmp/sbmock.log 2>&1 &)
 (cd "$ROOT" && nohup python3 -m http.server 8099 >/tmp/http.log 2>&1 &); sleep 2
@@ -26,6 +32,7 @@ run ov python3 ov.py;     run misc python3 misc.py;   run ctl python3 ctl.py
 run t65 python3 t65.py;   run t66 python3 t66.py
 for t in t67 t67b t67c; do run $t python3 $t.py; grep -q "FAILED: \[\]\|RESULT [0-9]* / [0-9]* \[\]" /tmp/test_$t.log || FAIL=1; done
 run t67x python3 t67x.py
+run t68 python3 t68.py;   grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t68.log || FAIL=1
 pkill -f "sbmock.py 54400"; pkill -f "http.server 8099"
 [ $FAIL = 0 ] && say "✅ كل الاختبارات الأساسية نجحت" || say "❌ فيه اختبار فشل — راجع /tmp/test_*.log"
 exit $FAIL
