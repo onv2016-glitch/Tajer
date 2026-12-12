@@ -75,7 +75,7 @@ async function add(caller: string, b: any) {
   checkPw(pw);
   const args = { caller, o: org, em: email, r: role, who: name };
   let s = await rpc("staff_add", args);
-  if (s === "member") return out(200, { ok: true, msg: "هذا المستخدم عضو في المنشأة بالفعل" });
+  if (s === "member") return out(200, { ok: true, member: true, msg: "هذا المستخدم عضو في المنشأة بالفعل" });
   if (s === "create") {
     const cr = await fetch(`${SB_URL}/auth/v1/admin/users`, {
       method: "POST", headers: svc(), body: JSON.stringify({ email, password: pw, email_confirm: true }),
@@ -95,7 +95,7 @@ async function add(caller: string, b: any) {
       const c = String(cj.error_code || cj.code || ""), m = String(cj.msg || cj.message || "");
       if (cr.status === 422 && (c === "email_exists" || c === "user_already_exists" || /already/i.test(m))) {
         s = await rpc("staff_add", args);                 // سُجّل للتو بين الفحص والإنشاء: دعوة
-        if (s === "member") return out(200, { ok: true, msg: "هذا المستخدم عضو في المنشأة بالفعل" });
+        if (s === "member") return out(200, { ok: true, member: true, msg: "هذا المستخدم عضو في المنشأة بالفعل" });
         if (s === "create") throw new Fail(500, "تعذر إنشاء الحساب، أعد المحاولة");
       } else if (c === "weak_password") {
         throw new Fail(400, "كلمة المرور المؤقتة ضعيفة حسب إعدادات Supabase، اختر أقوى");

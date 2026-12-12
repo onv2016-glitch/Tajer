@@ -89,12 +89,12 @@ with sync_playwright() as pw:
     HID=['rep','rall','rmv','sld','shp','off','box','bnk','bex','vs','vq','vch','jrn','cus','fnd','ob','sus','aud','set','sct','sbk']
     ck('الموظف: الشاشات المخفية كلها غير متاحة',N.evaluate(f"{HID}.every(t=>!syCan(t))"),N.evaluate(f"{HID}.filter(t=>syCan(t))"))
     ck('الموظف: يبقى له المخزون وفواتير البيع والمشتريات والمظهر',N.evaluate("['sti','stk','sdy','dmg','inv','sls','ilog','sme','log'].every(syCan)"))
-    ck('الموظف: الأقسام الظاهرة فقط (مخزون، بيع، سجل، إعدادات المظهر)',N.evaluate("SC.map(s=>s.id).join(',')")=='stk,inv,log,set',N.evaluate("SC.map(s=>s.id).join(',')"))
+    ck('الموظف: الأقسام الظاهرة فقط (مخزون، بيع، الطلبات [v71]، سجل، إعدادات المظهر)',N.evaluate("SC.map(s=>s.id).join(',')")=='stk,inv,ord,log,set',N.evaluate("SC.map(s=>s.id).join(',')"))
     for t in['rep','shp','box','vq','fnd','ob','aud']:
         N.evaluate(f"go('{t}')")
     ck('الموظف: go() لا يفتح أي شاشة مخفية',N.evaluate("tab")=='home')
     hm=N.inner_text('#app')
-    ck('الرئيسية: لا أرصدة عملاء/موردين ولا مبيعات اليوم ولا بحث',all(x not in hm for x in['المتبقي لك عند العملاء','المتبقي عليك للموردين','مبيعات اليوم','ابحث برقم']) and 'دفعات قاربت الانتهاء' in hm,hm[:300])
+    ck('الرئيسية: لا أرصدة عملاء/موردين ولا مبيعات اليوم ولا بحث',all(x not in hm for x in['المتبقي لك عند العملاء','المتبقي عليك للموردين','مبيعات اليوم','ابحث برقم']) and 'دفعات قاربت الانتهاء' not in hm,hm[:300])  # v71: بطاقة الانتهاء مخفية عن الموظف أيضاً
     ck('الرأس: لا زر بحث',N.evaluate("!document.querySelector('#hd [aria-label=\"بحث\"]')"))
     ck('الموظف يرى اسم دوره «الموظف»','الموظف' in hm and 'الدلال' not in hm)
     inv0=int(sql("select rec->>'inv' from sales where rec->>'shop'='محل الأمانة'"))
