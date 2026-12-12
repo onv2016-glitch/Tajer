@@ -22,15 +22,27 @@ say "[SQL/v68] ناجح|الكل = $SQLR"; case "$SQLR" in *"|"*) a=${SQLR%%|*};
 bash tests/sql/run_v69.sh tj4 || FAIL=1
 SQLR=$($PS -d tj4 -At -c "select count(*) filter (where ok), count(*) from t.res" 2>&1)
 say "[SQL/v69] ناجح|الكل = $SQLR"; case "$SQLR" in *"|"*) a=${SQLR%%|*}; b=${SQLR##*|}; [ "$a" = "$b" ] && [ "$b" -gt 0 ] || FAIL=1;; *) FAIL=1;; esac
+# 1د) اختبارات v70 (المستخدمون والدعوات وكلمة المرور المؤقتة والمؤسس): منشأة قبل التحديث + التحديث مرتين + الاختبارات
+bash tests/sql/run_v70.sh tj7 || FAIL=1
+SQLR=$($PS -d tj7 -At -c "select count(*) filter (where ok), count(*) from t.res" 2>&1)
+say "[SQL/v70] ناجح|الكل = $SQLR"; case "$SQLR" in *"|"*) a=${SQLR%%|*}; b=${SQLR##*|}; [ "$a" = "$b" ] && [ "$b" -gt 0 ] || FAIL=1;; *) FAIL=1;; esac
 # 2) بيئة الاختبار الكاملة (قاعدة + محاكي Supabase + خادم صفحات)
 $PS -d template1 -c 'drop database if exists tj2' -c 'create database tj2' >/dev/null
 for f in tests/sql/prelude.sql db/supabase_schema.sql db/supabase_patch_v67.sql db/supabase_patch_v68.sql; do $PS -d tj2 -f $f >/dev/null 2>&1; done
 # قاعدة ثانية فيها تحديث v69 (الاشتراكات) لاختبار t69 على محاكي ثانٍ؛ القديمة tj2 تبقى v68 (اختبار التوافق)
 $PS -d template1 -c 'drop database if exists tj5' -c 'create database tj5' >/dev/null 2>&1
 for f in tests/sql/prelude.sql db/supabase_schema.sql db/supabase_patch_v67.sql db/supabase_patch_v68.sql db/supabase_patch_v69.sql; do $PS -d tj5 -f $f >/dev/null 2>&1 || { say "تعذر تطبيق $f على tj5"; FAIL=1; }; done
-pkill -f "sbmock.py 54400" 2>/dev/null; pkill -f "sbmock.py 54401" 2>/dev/null; pkill -f "http.server 8099" 2>/dev/null; sleep 0.5
+# قاعدة ثالثة فيها v70 (tj6) لاختبار t70 على محاكي 54403 متصل بدالة الخادم tj-admin تعمل بـ Deno على 54402
+$PS -d template1 -c 'drop database if exists tj6' -c 'create database tj6' >/dev/null 2>&1
+for f in tests/sql/prelude.sql db/supabase_schema.sql db/supabase_patch_v67.sql db/supabase_patch_v68.sql db/supabase_patch_v69.sql db/supabase_patch_v70.sql; do $PS -d tj6 -f $f >/dev/null 2>&1 || { say "تعذر تطبيق $f على tj6"; FAIL=1; }; done
+DENO=$(bash tests/setup_deno.sh) || { say "تعذر تجهيز Deno (لدالة الخادم)"; FAIL=1; }
+# مفتاح خدمة وهمي للاختبار فقط (ليس مفتاح Supabase حقيقياً)
+export MOCK_SERVICE_KEY=sb_mocksvc_test_only_not_a_secret
+pkill -f "sbmock.py 5440" 2>/dev/null; pkill -f "fn_serve.ts" 2>/dev/null; pkill -f "http.server 8099" 2>/dev/null; sleep 0.5
 (cd tests/mock && nohup python3 sbmock.py 54400 tj2 >/tmp/sbmock.log 2>&1 &)
 (cd tests/mock && nohup python3 sbmock.py 54401 tj5 >/tmp/sbmock9.log 2>&1 &)
+(cd tests/mock && MOCK_FN_PORT=54402 nohup python3 sbmock.py 54403 tj6 >/tmp/sbmock10.log 2>&1 &)
+[ -n "$DENO" ] && (FN_PORT=54402 SUPABASE_URL=http://127.0.0.1:54403 TJ_SERVICE_KEY=$MOCK_SERVICE_KEY DENO_NO_UPDATE_CHECK=1 nohup "$DENO" run --allow-net --allow-env tests/mock/fn_serve.ts >/tmp/fn.log 2>&1 &)
 (cd "$ROOT" && nohup python3 -m http.server 8099 >/tmp/http.log 2>&1 &); sleep 2
 cd tests
 run(){ n=$1; shift; out=$(timeout 600 "$@" 2>&1 | grep -v NOTICE | grep -v LOCATION); say "[$n] $(echo "$out" | tail -1 | cut -c1-200)"; echo "$out" > /tmp/test_$n.log; }
@@ -42,6 +54,7 @@ for t in t67 t67b t67c; do run $t python3 $t.py; grep -q "FAILED: \[\]\|RESULT [
 run t67x python3 t67x.py
 run t68 python3 t68.py;   grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t68.log || FAIL=1
 run t69 python3 t69.py;   grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t69.log || FAIL=1
-pkill -f "sbmock.py 54400"; pkill -f "sbmock.py 54401"; pkill -f "http.server 8099"
+run t70 python3 t70.py;   grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t70.log || FAIL=1
+pkill -f "sbmock.py 5440"; pkill -f "fn_serve.ts"; pkill -f "http.server 8099"
 [ $FAIL = 0 ] && say "✅ كل الاختبارات الأساسية نجحت" || say "❌ فيه اختبار فشل — راجع /tmp/test_*.log"
 exit $FAIL

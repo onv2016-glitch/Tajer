@@ -91,9 +91,11 @@ with sync_playwright() as pw:
     ck('ملاحظة السند المرتبط تذكر الفاتورة المؤقتة',vt['note']=='سداد فاتورة '+txt,vt)
     ok=D.evaluate("(()=>{const h=invDoc(%d,'shop','عميل68-بدون').html;return !TMPRE.test(h)&&!tmpMark(h).includes('⚠')})()"%offn[0])
     ck('فاتورة برقم نهائي: بلا شريط تحذير',ok)
-    D.evaluate("go('fnd')");D.wait_for_timeout(300);D.fill('#fq','عميل68-بدون');D.wait_for_timeout(600)
+    # v70: البحث مخفي عن الموظف؛ هنا نختبر عرض الرقم المؤقت في شاشة البحث نفسها (يراها المالك) فنرفع الإخفاء مؤقتاً
+    D.evaluate("SY.hid=SY.hid.filter(x=>x!='fnd');go('fnd')");D.wait_for_timeout(300);D.fill('#fq','عميل68-بدون');D.wait_for_timeout(600)
     body=D.inner_text('#fr')
     ck('شاشة البحث تعرض الفاتورة المؤقتة بعلامة «مؤقت – غير نهائي»',(txt in body),body[:300])
+    D.evaluate("syRole();go('home')")
     ck('السجلات المؤقتة لم تُرفع للخادم',sql("select count(*) from sales where rec->>'shop'='عميل68-بدون'")=='0' and sql("select count(*) from sales where (rec->>'inv')::bigint<0")=='0')
     # سجل «وصل للخادم سابقاً بالرقم المؤقت» وأنشأه الدلال قبل يومين (لا يقدر يعدّله بـ UPDATE عادي)
     t1=tmps[1];sid=D.evaluate(f"S.sales.find(r=>r.inv=={t1}).id");rec=D.evaluate(f"JSON.stringify(S.sales.find(r=>r.inv=={t1}))")

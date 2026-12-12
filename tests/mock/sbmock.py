@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """محاكي بسيط لـ Supabase (Auth + PostgREST) فوق Postgres محلي — للاختبار فقط."""
-import json, re, sys, subprocess, base64, time, uuid, urllib.parse
+import json, re, sys, subprocess, base64, time, uuid, urllib.parse, urllib.request, hashlib, secrets
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 PORT=int(sys.argv[1]) if len(sys.argv)>1 else 54400
 DB=sys.argv[2] if len(sys.argv)>2 else 'tj2'
 KEY='sb_publishable_VvQQXVnEvpzF3fIr8IuTNw_8bazDvrE'
 import os
+# مفتاح خدمة وهمي للاختبار فقط (ليس مفتاحاً حقيقياً) — يستخدمه محاكي دالة الخادم tj-admin
+SVC=os.environ.get('MOCK_SERVICE_KEY','sb_mocksvc_test_only_not_a_secret')
+FN_PORT=os.environ.get('MOCK_FN_PORT')   # منفذ Deno الذي يشغّل supabase/functions/tj-admin محلياً
+def pwhash(pw):
+    salt=secrets.token_hex(4); return 'mock$'+salt+'$'+hashlib.sha256((salt+pw).encode()).hexdigest()
 PSQL=['psql','-h',os.environ.get('PGHOST','/tmp/pg'),'-p',os.environ.get('PGPORT','54329'),'-U',os.environ.get('PGUSER','postgres'),'-d',DB,'-X','-q','-At','-v','ON_ERROR_STOP=1','-v','VERBOSITY=verbose']
 def q(v):
     if v is None: return 'NULL'
@@ -48,7 +53,7 @@ class H(BaseHTTPRequestHandler):
     def out(self,code,body=None,extra=None):
         b=b'' if body is None else (body if isinstance(body,bytes) else json.dumps(body,ensure_ascii=False).encode())
         self.send_response(code)
-        self.send_header('Access-Control-Allow-Origin','*');self.send_header('Access-Control-Allow-Headers','*');self.send_header('Access-Control-Allow-Methods','GET,POST,PATCH,DELETE,OPTIONS');self.send_header('Access-Control-Expose-Headers','Content-Range')
+        self.send_header('Access-Control-Allow-Origin','*');self.send_header('Access-Control-Allow-Headers','*');self.send_header('Access-Control-Allow-Methods','GET,POST,PUT,PATCH,DELETE,OPTIONS');self.send_header('Access-Control-Expose-Headers','Content-Range')
         self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(b)))
         for k,v in (extra or {}).items(): self.send_header(k,v)
         self.end_headers(); self.wfile.write(b)
@@ -59,6 +64,7 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self): self.h('POST')
     def do_PATCH(self): self.h('PATCH')
     def do_DELETE(self): self.h('DELETE')
+    def do_PUT(self): self.h('PUT')
     def h(self,m):
         n=int(self.headers.get('Content-Length') or 0)
         raw=self.rfile.read(n).decode() if n else ''
@@ -66,7 +72,10 @@ class H(BaseHTTPRequestHandler):
         except Exception: self._b=None
         try:
             u=urllib.parse.urlsplit(self.path); params=urllib.parse.parse_qsl(u.query,keep_blank_values=True)
-            if self.headers.get('apikey')!=KEY: return self.out(401,{'message':'Invalid API key'})
+            ak=self.headers.get('apikey')
+            if ak not in(KEY,SVC): return self.out(401,{'message':'Invalid API key'})
+            self.svc=(ak==SVC)
+            if u.path.startswith('/functions/v1/'): return self.fn(m,u.path[14:],raw)
             if u.path.startswith('/auth/v1/'): return self.auth(m,u.path[9:],dict(params))
             if u.path.startswith('/rest/v1/'): return self.rest(m,u.path[9:],params)
             self.out(404,{'message':'not found'})
@@ -75,9 +84,52 @@ class H(BaseHTTPRequestHandler):
             self.out(st,{'code':e.code,'message':e.msg,'details':None,'hint':None})
         except Exception as e:
             self.out(500,{'message':'mock error: %r'%e})
+    def fn(self,m,p,raw):
+        # بوابة دوال الخادم: تمرير الطلب لـ Deno (supabase/functions/<p>) كما هو
+        if not FN_PORT or p!='tj-admin': return self.out(404,{'code':'NOT_FOUND','message':'Requested function was not found'})
+        hd={'Content-Type':self.headers.get('Content-Type','application/json')}
+        if self.headers.get('Authorization'): hd['Authorization']=self.headers['Authorization']
+        rq=urllib.request.Request('http://127.0.0.1:%s/'%FN_PORT,data=raw.encode() if raw else None,headers=hd,method=m)
+        try:
+            with urllib.request.urlopen(rq,timeout=30) as r: return self.out(r.status,r.read())
+        except urllib.error.HTTPError as e: return self.out(e.code,e.read())
+    def setpw(self,uid,pw):
+        run("insert into mock.pw(uid,pw) values (%s,%s) on conflict (uid) do update set pw=excluded.pw"%(q(uid),q(pw)),role=None)
+        run("update auth.users set encrypted_password=%s where id=%s"%(q(pwhash(pw)),q(uid)),role=None)
     def auth(self,m,p,qs):
         if p=='logout': return self.out(204)
         b=self.body() or {}
+        if p=='user':
+            role,uid=self.who()
+            if role!='authenticated': return self.out(401,{'code':401,'error_code':'bad_jwt','msg':'invalid JWT'})
+            em=run("select email from auth.users where id=%s"%q(uid),role=None)
+            if not em: return self.out(404,{'code':404,'error_code':'user_not_found','msg':'User not found'})
+            if m=='PUT':
+                pw=b.get('password') or ''
+                if len(pw)<6: return self.out(422,{'code':422,'error_code':'weak_password','msg':'Password should be at least 6 characters.'})
+                if run("select 1 from mock.pw where uid=%s and pw=%s"%(q(uid),q(pw)),role=None): return self.out(422,{'code':422,'error_code':'same_password','msg':'New password should be different from the old password.'})
+                self.setpw(uid,pw)
+            return self.out(200,{'id':uid,'email':em,'aud':'authenticated','role':'authenticated'})
+        if p.startswith('admin/'):
+            if not self.svc: return self.out(403,{'code':403,'error_code':'not_admin','msg':'User not allowed'})
+            if p=='admin/users' and m=='POST':
+                em=(b.get('email') or '').strip().lower();pw=b.get('password') or ''
+                if '@' not in em: return self.out(400,{'code':400,'error_code':'validation_failed','msg':'Unable to validate email address: invalid format'})
+                if len(pw)<6: return self.out(422,{'code':422,'error_code':'weak_password','msg':'Password should be at least 6 characters.'})
+                if run("select id from auth.users where lower(email)=%s"%q(em),role=None): return self.out(422,{'code':422,'error_code':'email_exists','msg':'A user with this email address has already been registered'})
+                uid=run("insert into auth.users(email) values (%s) returning id;"%q(em),role=None).split('\n')[0]
+                self.setpw(uid,pw)
+                return self.out(200,{'id':uid,'email':em,'aud':'authenticated','email_confirmed_at':time.strftime('%Y-%m-%dT%H:%M:%SZ')})
+            mm=re.fullmatch(r'admin/users/([0-9a-f-]{36})',p)
+            if mm and m=='PUT':
+                uid=mm.group(1); em=run("select email from auth.users where id=%s"%q(uid),role=None)
+                if not em: return self.out(404,{'code':404,'error_code':'user_not_found','msg':'User not found'})
+                pw=b.get('password') or ''
+                if len(pw)<6: return self.out(422,{'code':422,'error_code':'weak_password','msg':'Password should be at least 6 characters.'})
+                self.setpw(uid,pw); return self.out(200,{'id':uid,'email':em})
+            if mm and m=='DELETE':
+                run("delete from mock.pw where uid=%s; delete from auth.users where id=%s"%(q(mm.group(1)),q(mm.group(1))),role=None); return self.out(200,{})
+            return self.out(404,{'msg':'nope'})
         if p=='signup':
             em=(b.get('email') or '').strip().lower();pw=b.get('password') or ''
             if '@' not in em: return self.out(422,{'code':'email_address_invalid','msg':'Email address is invalid'})
@@ -85,7 +137,7 @@ class H(BaseHTTPRequestHandler):
             ex=run("select id from auth.users where lower(email)=%s"%q(em),role=None)
             if ex: return self.out(422,{'code':'user_already_exists','msg':'User already registered'})
             uid=run("insert into auth.users(email) values (%s) returning id;"%q(em),role=None).split('\n')[0]
-            run("insert into mock.pw(uid,pw) values (%s,%s)"%(q(uid),q(pw)),role=None)
+            self.setpw(uid,pw)
             return self.out(200,session(uid,em))
         if p=='token':
             g=qs.get('grant_type')
@@ -111,7 +163,7 @@ class H(BaseHTTPRequestHandler):
             except Exception: return 'expired',None
         return 'anon',None
     def rest(self,m,p,params):
-        role,uid=self.who()
+        role,uid=('service_role',None) if self.svc else self.who()
         if role=='expired': return self.out(401,{'code':'PGRST303','message':'JWT expired'})
         pref=self.headers.get('Prefer','')
         if p.startswith('rpc/'):
@@ -121,17 +173,19 @@ class H(BaseHTTPRequestHandler):
                 if isinstance(v,list) and all(isinstance(x,(int,float)) and not isinstance(x,bool) for x in v): return q('{'+','.join(str(int(x)) for x in v)+'}')
                 return q(v if not isinstance(v,(dict,list)) else json.dumps(v))
             args=', '.join('%s => %s'%(ident(k),arg(v)) for k,v in b.items())
-            if fn in('"list_members"','"audit_people"','"plt_orgs"','"plt_codes"'):
-                r=run("select coalesce(json_agg(t),'[]'::json) from %s(%s) t;"%(fn,args),uid,role); return self.out(200,r.encode())
-            try: r=run("select %s(%s);"%(fn,args),uid,role)
+            # نوع ما ترجعه الدالة (مجموعة صفوف → مصفوفة JSON، void → 204، غيره → قيمة JSON) كما يفعل PostgREST
+            meta=run("select proretset, prorettype::regtype::text from pg_proc where proname=%s and pronamespace='public'::regnamespace limit 1"%q(p[4:]),role=None)
+            if not meta: return self.out(404,{'code':'PGRST202','message':'Could not find the function '+p[4:],'details':None,'hint':None})
+            rs,rt=meta.split('|')
+            if rs=='t': sql="select coalesce(json_agg(t),'[]'::json) from %s(%s) t;"%(fn,args)
+            elif rt=='void': sql="select %s(%s);"%(fn,args)
+            else: sql="select coalesce(to_json(%s(%s)),'null'::json);"%(fn,args)
+            try: r=run(sql,uid,role)
             except PgErr as e:
                 if e.code=='42883': return self.out(404,{'code':'PGRST202','message':'Could not find the function '+p[4:],'details':None,'hint':None})
                 raise
-            if re.fullmatch(r'[0-9a-f-]{36}',r): return self.out(200,json.dumps(r).encode())
-            if re.fullmatch(r'-?\d+',r): return self.out(200,r.encode())
-            if r in('t','f'): return self.out(200,b'true' if r=='t' else b'false')
-            if r[:1] in('{','['): return self.out(200,r.encode())
-            return self.out(204)
+            if rt=='void' and rs!='t': return self.out(204)
+            return self.out(200,r.encode())
         t=ident(p)
         if m=='GET':
             sel=dict(params).get('select','*'); cols='*' if sel=='*' else ','.join(ident(c) for c in sel.split(','))
