@@ -55,6 +55,7 @@ nav button.on{color:var(--nvo);box-shadow:inset 0 -3px 0 var(--acc)}
 #cf{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:20px;z-index:40}#cf .card{width:100%;max-width:360px;text-align:center;margin:0}
 #m{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}#m .card{width:100%;max-width:360px;max-height:90vh;overflow:auto;text-align:center;margin:0}
 .ibtn{position:fixed;left:14px;bottom:14px;width:auto;right:auto;z-index:20;display:inline-flex;align-items:center;height:42px;background:var(--pri);color:var(--ptx);border:0;border-radius:14px;padding:0 16px;font:inherit;font-size:14px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.28)}
+.cpr{text-align:center;font-size:12px;line-height:1.9;color:var(--mut);margin:16px 0 6px}.cpr a{color:var(--pri);text-decoration:none;font-weight:700}
 #au{position:fixed;inset:0;background:var(--bg);z-index:200;display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}.auc{width:100%;max-width:420px;margin:auto}
 .warn{background:var(--in);border:1px solid var(--neg);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
 
@@ -151,7 +152,8 @@ const SC=[
  {id:'set',t:'الأصناف والإعدادات',ic:'set',c:'k',subs:[['set','الأصناف والصلاحية'],['sct','العملاء والموردين'],['sme','بياناتي والمظهر'],['sbk','النسخ الاحتياطي']]}
 ];
 const SEC_OF={inv:'inv',ilog:'inv',shp:'acc',off:'acc',sti:'stk',sdy:'stk',stk:'stk',sld:'stk',dmg:'stk',sls:'inv',vch:'vch',vs:'vch',vq:'vch',jrn:'vch',cus:'vch',box:'box',bnk:'box',bex:'box',rep:'rep',rmv:'rep',rpn:'rep',rall:'rep',log:'log',ob:'ob',set:'set',sct:'set',sme:'set',sbk:'set',sus:'set'};
-let LSUB={},PV=[];const VER='2026-12-12 · 67c';
+let LSUB={},PV=[];const VER='2026-12-12 · 67d';
+const CPR='<div class="cpr"><div>التاجر الحر • تطوير <a href="https://wa.me/966508436562" target="_blank" rel="noopener">عين للبرمجيات</a></div><div>© 2026 عين للبرمجيات — جميع الحقوق محفوظة</div></div>';
 let NVS=[],PBK=0,LEAVING=0;
 function go(t,nopush){if(!syCan(t)){toast('غير متاح لحسابك');return}const t0=tab,sm=t0!=t&&SEC_OF[t0]&&SEC_OF[t0]==SEC_OF[t];if(t!=tab&&!nopush&&!PBK&&!sm){NVS.push(tab);if(NVS.length>30)NVS.shift()}if(t!=tab){po=0;QS='';vp='';DQ='';DP='all';DYD=''}tab=t;sel=null;if(t=='rpn'&&pt!='month'){pt='month';po=0}if(t!='inv')LI=null;if(t!='sti')LS=null;const c=SEC_OF[t];if(c)LSUB[c]=t;render();try{if(!nopush){if(sm)history.replaceState({t},'');else history.pushState({t},'')}window.scrollTo(0,0)}catch(e){}}
 try{window.addEventListener('popstate',e=>{const t=e.state&&e.state.t||'home';if(LEAVING){LEAVING=0;go(t,1);return}if(t!=tab&&dirtyForm()){try{history.pushState({t:tab},'')}catch(x){}leaveAsk(()=>{LEAVING=1;history.back()});return}go(t,1)});history.replaceState({t:'home'},'')}catch(e){}
@@ -160,7 +162,7 @@ function homeStats(){const td=iso(new Date()),act=S.sales.filter(r=>!r.x),sh=[..
  exp=S.stock.filter(b=>!b.x&&remB(b)>0.0001).filter(b=>{const l=lifeOf(b.item);return l&&l*864e5-(Date.now()-b.t)<=l*864e5/7}).length;
  return{today:act.filter(r=>r.d==td).reduce((a,r)=>a+r.q*r.s,0),sh:sh.reduce((a,n)=>a+acc('shop',n,'0','9').rem,0),of:of.reduce((a,n)=>a+acc('off',n,'0','9').rem,0),exp}}
 function vHome(){const st=homeStats(),tl=sc=>`<button class="tl c-${sc.c}${sc.soon?' soon':''}" onclick="${sc.soon?"toast('يُضاف في التحديث القادم')":`go('${LSUB[sc.id]||sc.subs[0][0]}')`}"><span class="ic">${IC(sc.ic)}</span><span>${sc.t}</span>${sc.soon?'<small class="mut">قريباً</small>':''}</button>`;
- return bkWarn()+pendCard()+`<button class="alt srch" onclick="go('fnd')">🔍 ابحث برقم فاتورة أو سند أو اسم أو مبلغ...</button><div class="sm4"><div class="st"><small>مبيعات اليوم</small><b>${M(st.today)}</b></div><div class="st" onclick="go('shp')"><small>المتبقي لك عند العملاء</small><b class="${st.sh>0.005?'pos':''}">${M(st.sh)}</b></div><div class="st" onclick="go('off')"><small>المتبقي عليك للموردين</small><b class="${st.of>0.005?'neg':''}">${M(st.of)}</b></div><div class="st" onclick="go('stk')"><small>دفعات قاربت الانتهاء</small><b class="${st.exp?'neg':''}">${st.exp}</b></div></div><div class="hg">${SC.map(tl).join('')}</div>${syRoleBar()}<small class="mut" style="display:block;text-align:center;margin-top:8px">الإصدار ${VER}</small>`}
+ return bkWarn()+pendCard()+`<button class="alt srch" onclick="go('fnd')">🔍 ابحث برقم فاتورة أو سند أو اسم أو مبلغ...</button><div class="sm4"><div class="st"><small>مبيعات اليوم</small><b>${M(st.today)}</b></div><div class="st" onclick="go('shp')"><small>المتبقي لك عند العملاء</small><b class="${st.sh>0.005?'pos':''}">${M(st.sh)}</b></div><div class="st" onclick="go('off')"><small>المتبقي عليك للموردين</small><b class="${st.of>0.005?'neg':''}">${M(st.of)}</b></div><div class="st" onclick="go('stk')"><small>دفعات قاربت الانتهاء</small><b class="${st.exp?'neg':''}">${st.exp}</b></div></div><div class="hg">${SC.map(tl).join('')}</div>${syRoleBar()}${CPR}<small class="mut" style="display:block;text-align:center;margin:0 0 6px">الإصدار ${VER}</small>`}
 /* قوائم المستندات (سجل الفواتير المباشرة / فواتير البيع) */
 let DQ='',DP='all';
 const perR=p=>{if(p=='all')return null;if(p=='custom')return cR();const o=[pt,po];pt=p;po=0;const r=RNG();pt=o[0];po=o[1];return r};
@@ -1140,7 +1142,7 @@ const syErr=e=>{if(!e)return'خطأ';if(e.offline)return'لا يوجد اتصا�
 
 /* ---------- شاشات الدخول ---------- */
 const auEl=()=>{let e=$('au');if(!e){e=document.createElement('div');e.id='au';document.body.appendChild(e)}return e};
-const auShow=h=>{const e=auEl();e.innerHTML='<div class="auc">'+h+'</div>';e.style.display='flex'};
+const auShow=h=>{const e=auEl();e.innerHTML='<div class="auc">'+h+CPR+'</div>';e.style.display='flex'};
 const auHide=()=>{const e=$('au');if(e)e.style.display='none'};
 const auBrand='<div style="text-align:center;margin-bottom:10px"><div style="font-size:26px;font-weight:800">التاجر الحر</div><div class="mut" style="font-size:13px">عين للبرمجيات</div></div>';
 const auErr=m=>{const e=$('aue');if(e){e.textContent=m||'';e.style.display=m?'block':'none'}};
