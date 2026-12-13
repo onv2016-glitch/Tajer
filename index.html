@@ -502,7 +502,7 @@ function vInvS(){const D=sdP(),td=rToday(),L=sdLines(),lk=L.length>0,NWB=STNW;ST
  <div id="st_qk">${stQk(D)}</div>
  <table class="gt" style="margin-top:10px"><colgroup><col style="width:46px"><col style="width:32%"><col style="width:32%"><col></colgroup>
  <tr><th></th><th>العدد</th><th>السعر ${SARH}</th><th>الإجمالي ${SARH}</th></tr>
- <tr class="ent"><td rowspan="3" class="plc"><button class="pl add" id="sd_add" onclick="addLineS()" aria-label="إضافة">＋</button></td><td><input id="q" type="text" inputmode="decimal" autocomplete="off" placeholder="لم يصل" enterkeyhint="next" onkeydown="stKey(event,'q')" oninput="stTq('q')"></td><td><input id="b" type="text" inputmode="decimal" autocomplete="off" placeholder="لم يصل" enterkeyhint="done" onkeydown="stKey(event,'b')" oninput="stTq('b')"></td><td><input id="tt" type="text" inputmode="decimal" autocomplete="off" placeholder="—" disabled enterkeyhint="done" onkeydown="stKey(event,'t')" oninput="stTq('t')" aria-label="إجمالي السطر"></td></tr>
+ <tr class="ent"><td rowspan="3" class="plc"><button class="pl add" id="sd_add" onclick="addLineS()" aria-label="إضافة">＋</button></td><td><input id="q" type="text" inputmode="decimal" autocomplete="off" placeholder="لم يصل" enterkeyhint="next" onkeydown="stKey(event,'q')" oninput="stTq('q')"></td><td><input id="b" type="text" inputmode="decimal" autocomplete="off" placeholder="لم يصل" enterkeyhint="done" onkeydown="stKey(event,'b')" onfocus="if(this.dataset.au!='1')this.dataset.t='1'" oninput="stTq('b')"></td><td><input id="tt" type="text" inputmode="decimal" autocomplete="off" placeholder="—" disabled enterkeyhint="done" onkeydown="stKey(event,'t')" oninput="stTq('t')" aria-label="إجمالي السطر"></td></tr>
  <tr><th>الصنف</th><th colspan="2">المورد</th></tr>
  <tr class="ent"><td><input id="item" type="text" autocomplete="off" placeholder="اكتب الصنف" oninput="sug()" onfocus="sug()" onchange="pick()" onblur="setTimeout(hideSug,200)"></td><td colspan="2">${ta('off','off',D.off,'المورد')}</td></tr>
  </table>
@@ -526,7 +526,8 @@ function stPickO(i){const n=STRC[i],e=$('off');if(n==null||!e)return;e.value=n;s
 function stPickI(i){const n=STIC[i],e=$('item');if(n==null||!e)return;e.value=n;hideSug();document.querySelectorAll('#st_ig .icard').forEach((c,j)=>c.classList.toggle('on',j==i));stAuto(1);const q=$('q');if(q){q.focus();q.select()}}
 function stLastB(item,off){if(!item||!off)return null;return S.stock.filter(b=>!b.x&&!b.pp&&b.item==item&&nz(b.off)==nz(off)).sort((a,b)=>(b.t||0)-(a.t||0)||(b.bt||0)-(a.bt||0))[0]||null}
 function stAuto(rep){const ie=$('item'),oe=$('off'),be=$('b'),n=$('st_lp');if(!ie||!oe||!be)return;const it=S.items.find(i=>nz(i.n)==nz(ie.value)),lb=it?stLastB(it.n,oe.value.trim()):null;
- if(lb&&(be.value.trim()===''||(rep&&BPX!=null&&be.dataset.au=='1'))){be.value=pIn(lb.b);BPX=lb.b;be.dataset.au='1';if(n)n.textContent='السعر = آخر سعر شراء من «'+lb.off+'» ('+lb.d+') — عدّله إن تغيّر';stTq('q')}
+ // السعر الفارغ عمداً (لمسه المستخدم وتركه فارغاً) = «لم يصل» فلا يُعبّأ
+ if(lb&&((be.value.trim()===''&&be.dataset.t!='1')||(rep&&BPX!=null&&be.dataset.au=='1'))){be.value=pIn(lb.b);BPX=lb.b;be.dataset.au='1';if(n)n.textContent='السعر = آخر سعر شراء من «'+lb.off+'» ('+lb.d+') — عدّله إن تغيّر';stTq('q')}
  else if(n&&!lb)n.textContent=''}
 function stKey(e,k){if(e.key!='Enter')return;e.preventDefault();if(k=='q'){const b=$('b');if(b&&b.value.trim()===''){b.focus();return}}const it=$('item'),of=$('off');if(it&&!it.value.trim()){it.focus();return}if(of&&!of.value.trim()){of.focus();return}addLineS()}
 function stTq(k){const be=$('b'),te=$('tt');if(!te){calc();return}if(k=='b'||k=='t')be.dataset.au='';const q=parseFloat(nrm($('q').value)),okq=q>0;
