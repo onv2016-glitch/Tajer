@@ -8,7 +8,7 @@
 7) الصندوق: الكاش والبنك جنب بعض، تبويبان فقط، كل المعلومات باقية، bnk يفتح نفس الشاشة.
 8) كشف PDF لجميع العملاء/الموردين: الأرقام من acc/ledger وتطابق الرئيسية والكشف الفردي، قراءة فقط، لا يظهر للموظف.
 + لا تجاوز أفقي بعرض 390 و360 للشاشات المتغيرة لكل دور، XSS، بلا أخطاء صفحة. لقطات في $SHOTS (/tmp افتراضياً)."""
-import os,json,subprocess
+import os,re,json,subprocess
 from playwright.sync_api import sync_playwright
 URL=os.environ.get('URL','http://127.0.0.1:8099/index.html');SHOT=os.environ.get('SHOTS','/tmp')
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(HERE)
@@ -328,7 +328,9 @@ with sync_playwright() as pw:
             if d:diffs[nm]=d
         cc.close()
     ck('6) مصفوفة الصلاحيات = perm_v71.json لكل الأدوار',not diffs,diffs)
-    ck('VER و sw.js للإصدار 73',p.evaluate("VER")=='2026-12-13 · 73' and "const V='tajer-v10'" in open(os.path.join(ROOT,'sw.js'),encoding='utf-8').read(),p.evaluate("VER"))
+    # v74: الرقم الدقيق يُفحص في t74 (74 / tajer-v11)؛ هنا: لا يرجع الإصدار عن 73 ولا الكاش عن v10
+    swv=int(re.search(r"const V='tajer-v(\d+)'",open(os.path.join(ROOT,'sw.js'),encoding='utf-8').read()).group(1))
+    ck('VER و sw.js للإصدار 73 أو أحدث',int(p.evaluate("VER").split('·')[-1])>=73 and swv>=10,p.evaluate("VER"))
     c.close()
     ck('بلا أخطاء صفحة',not ERR,ERR)
     br.close()
