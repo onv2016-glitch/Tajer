@@ -67,6 +67,8 @@ run t70 python3 t70.py;   grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t70.lo
 run t71 python3 t71.py;   grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t71.log || FAIL=1
 # v72: الواجهة (شاشات البطاقات، الطلبات، جداول الفواتير، الصلاحيات كما v71) — بلا خادم
 run t72 python3 t72.py;   grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t72.log || FAIL=1
+# v73: الطلبات (مطلوب/متوفر)، تاريخ البيع التلقائي، الصندوق المدمج، الكشف الجماعي، منع التحديد — بلا خادم
+run t73 python3 t73.py;   grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t73.log || FAIL=1
 pkill -f "sbmock.py 5440"; pkill -f "fn_serve.ts"; pkill -f "http.server 8099"
 [ $FAIL = 0 ] && say "✅ كل الاختبارات الأساسية نجحت" || say "❌ فيه اختبار فشل — راجع /tmp/test_*.log"
 exit $FAIL
