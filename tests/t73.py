@@ -270,7 +270,8 @@ with sync_playwright() as pw:
     # مسح الكل
     p.evaluate("go('ord')");p.wait_for_timeout(80);n=p.evaluate("ordLive().length");L0=p.evaluate("LOGS.length")
     p.click('#od_clr');p.wait_for_timeout(100)
-    ck('4) «مسح الكل» يسأل بعدد الطلبات وأنه لا يمكن التراجع',vis(p,'#ok') and f'مسح كل الطلبات ({n} طلب)؟ لا يمكن التراجع' in p.inner_text('#m'),p.inner_text('#m'))
+    # v74-fix: نص التأكيد الموحّد القصير (بلا «لا يمكن التراجع») — يبقى فحص السؤال بعدد الطلبات
+    ck('4) «مسح الكل» يسأل بعدد الطلبات',vis(p,'#ok') and f'هل تريد تأكيد مسح كل الطلبات ({n})؟' in p.inner_text('#m'),p.inner_text('#m'))
     p.click("#m button.alt");p.wait_for_timeout(80)
     ck('4) الإلغاء لا يمسح شيئاً',p.evaluate("ordLive().length")==n)
     p.click('#od_clr');p.wait_for_timeout(80);p.click('#ok');p.wait_for_timeout(120)
@@ -330,7 +331,7 @@ with sync_playwright() as pw:
     ck('6) مصفوفة الصلاحيات = perm_v71.json لكل الأدوار',not diffs,diffs)
     # v74: الرقم الدقيق يُفحص في t74 (74 / tajer-v11)؛ هنا: لا يرجع الإصدار عن 73 ولا الكاش عن v10
     swv=int(re.search(r"const V='tajer-v(\d+)'",open(os.path.join(ROOT,'sw.js'),encoding='utf-8').read()).group(1))
-    ck('VER و sw.js للإصدار 73 أو أحدث',int(p.evaluate("VER").split('·')[-1])>=73 and swv>=10,p.evaluate("VER"))
+    ck('VER و sw.js للإصدار 73 أو أحدث',float(p.evaluate("VER").split('·')[-1])>=73 and swv>=10,p.evaluate("VER"))
     c.close()
     ck('بلا أخطاء صفحة',not ERR,ERR)
     br.close()
