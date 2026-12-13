@@ -188,15 +188,22 @@ with sync_playwright() as pw:
     ck('(ج) المخزون: تاريخ غيّره المستخدم عمداً في الجلسة يبقى',p.evaluate("S.sd.d")=='2026-12-01')
     p.reload();p.wait_for_timeout(600);p.evaluate("try{auHide()}catch(e){};go('sti')");p.wait_for_timeout(150)
     ck('(ج) المخزون: بعد إعادة الفتح يرجع لتاريخ اليوم',p.evaluate("S.sd.d==rToday()"))
+    # v74: أسطر المسودة القديمة (S.sd.lines) لا تظهر في الجدول بل في بطاقة «أسطر من نسخة سابقة»، وتُدخل للمخزون بزرها؛
+    # بعدها يصير الجدول من دفعات المخزون الفعلية (نفس الأعمدة) — تُفحص هنا بعد الإدخال
+    ck('(ج) المخزون v74: أسطر النسخة السابقة في بطاقة مستقلة (لا تضيع)',vis(p,'#sd_leg') and p.evaluate("S.sd.lines.length")==2)
+    p.evaluate("sdLegacy()");p.wait_for_timeout(150)
     hd=p.evaluate("[...document.querySelectorAll('#sl_tbl thead th')].map(x=>x.innerText.trim())")
     ck('(ج) المخزون: نفس أعمدة الجدول',hd==['#','الصنف','العدد','سعر الوحدة','الإجمالي','إجراءات'],hd)
     rows=p.evaluate("[...document.querySelectorAll('#sl_tbl tbody tr:not(.grp)')].map(r=>[...r.cells].map(c=>c.innerText.trim()))")
     ck('(ج) المخزون: السعر غير الواصل «لم يصل» والإجمالي «—»','لم يصل' in rows[1][3] and rows[1][4]=='—' and rows[0][4]=='1,000',rows)
-    p.click("#sl_tbl tr.uns .ie");p.wait_for_timeout(150);p.fill('#ed_q','120');p.evaluate("document.querySelector('#m button:not(.alt)').click()");p.wait_for_timeout(150);cfy(p)
-    ck('(ج) المخزون: القلم يعدّل العدد',p.evaluate("S.sd.lines[0].q")==120)
-    ck('(ج) المخزون: «لم تُحفظ بعد» على كل السطور',p.evaluate("[...document.querySelectorAll('#sl_tbl tbody tr:not(.grp)')].every(r=>r.classList.contains('uns'))"))
+    p.click("#sl_tbl tbody tr:not(.grp) .ie");p.wait_for_timeout(150);p.fill('#ed_q','120');p.evaluate("document.querySelector('#m button:not(.alt)').click()");p.wait_for_timeout(150);cfy(p)
+    B0=p.evaluate("S.sd.ids[0]")
+    ck('(ج) المخزون: القلم يعدّل العدد (v74: الدفعة نفسها في المخزون)',p.evaluate("id=>S.stock.find(b=>b.id==id).q",B0)==120)
+    # v74: السطر صار دفعة محفوظة فوراً، فلا علامة «لم تُحفظ بعد» بل «في المخزون ✓» (تغيّر السلوك بطلب المالك)
+    ck('(ج) المخزون v74: لا «لم تُحفظ بعد» — كل سطر «في المخزون ✓»',p.evaluate("[...document.querySelectorAll('#sl_tbl tbody tr:not(.grp)')].every(r=>!r.classList.contains('uns')&&r.innerText.includes('في المخزون'))"))
     p.screenshot(path=f'{SHOT}/t72_sti_table.png')
-    p.evaluate("S.sd.lines=[];save()")
+    # إرجاع الحالة كما كانت لبقية الاختبارات: إلغاء الدفعتين وإغلاق الفاتورة المفتوحة
+    p.evaluate("S.sd.ids.forEach(id=>{const b=S.stock.find(x=>x.id==id);if(b)b.x=1});S.sd.ids=[];S.sd.P={};S.sd.lines=[];save()")
     # ================= XSS في الجداول والطلبات =================
     X='<img src=x onerror=window.__x=1>'
     p.evaluate("x=>{S.draft.mode='direct';S.draft.lines=[{shop:x,off:x,item:x,q:1,b:1,s:2}];S.ord.push({id:778,d:ordTom(),shop:x,st:'n',L:[{item:x,q:1}],note:x,bt:Date.now()});SV.open=1;SV.L=[{item:x,q:1,bi:S.stock[1].id,s:9,r:null}];save();svPersist()}",X)
