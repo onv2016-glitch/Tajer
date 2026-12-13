@@ -1,0 +1,9 @@
+# لقطات الاختبارات لا تُرفع للمستودع أبداً (تُكتب في /tmp، انظر SHOTS في tests/)
+docs/*-shots/
+*-shots/
+tests/**/*.png
+tests/**/*.jpg
+docs/**/*.png
+docs/**/*.jpg
+shots*/
+__pycache__/

@@ -1,8 +1,11 @@
 """لقطات كل الشاشات لكل دور بعرض 390 + قياس تجاوز شريط التبويبات والصفحة أفقياً.
-الاستخدام: python3 shots_v72.py URL OUTDIR  — يطبع JSON بالنتائج. الأدوار تُحاكى محلياً (SY.on) مع خادم وهمي ميت، فلا شيء يُرسل لأي خادم."""
+الاستخدام: python3 shots_v72.py URL [OUTDIR=/tmp/tajer_shots] (خارج المستودع فقط)  — يطبع JSON بالنتائج. الأدوار تُحاكى محلياً (SY.on) مع خادم وهمي ميت، فلا شيء يُرسل لأي خادم."""
 import sys,json,os
 from playwright.sync_api import sync_playwright
-URL=sys.argv[1];OUT=sys.argv[2];os.makedirs(OUT,exist_ok=True)
+URL=sys.argv[1];OUT=os.path.abspath(sys.argv[2] if len(sys.argv)>2 else '/tmp/tajer_shots')
+# اللقطات لا تُكتب داخل المستودع أبداً (v73)
+if OUT.startswith(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))):sys.exit('OUTDIR داخل المستودع — استخدم مساراً في /tmp')
+os.makedirs(OUT,exist_ok=True)
 SEED="""(()=>{const t=iso(new Date()),y=iso(new Date(Date.now()-864e5));S.shops=['محل الأمانة','بقالة السلام'];S.offs=['مزرعة الخير','مكتب النور'];S.cus=['عهدة أحمد'];
 S.stock.push({id:uid(),no:takeNo('d'),d:t,t:Date.now(),item:'طماطم',off:'مزرعة الخير',q:100,b:10,pi:takeNo('p'),bt:Date.now(),x:0});
 S.stock.push({id:uid(),no:takeNo('d'),d:t,t:Date.now(),item:'خيار',off:'مكتب النور',q:60,b:8,pi:takeNo('p'),bt:Date.now(),x:0});

@@ -123,15 +123,15 @@ with sync_playwright() as pw:
     p.evaluate("OD.ed=null;go('inv')");p.wait_for_timeout(100)
     ck('(ب) ويظهر في اقتراحات الفواتير',p.evaluate("[...document.querySelectorAll('datalist option')].some(o=>o.value=='فندق النخيل')"))
     # طلب قديم من v71 بوحدة وسعر: يبقى مخزناً ولا يُعرض
-    p.evaluate("S.ord.push({id:777,d:ordTom(),shop:'محل الأمانة',st:'n',L:[{item:'خيار',q:20,u:'كرتون',p:9}],note:'',bt:Date.now()});save();OD.d=ordTom();go('ord')");p.wait_for_timeout(100)
+    p.evaluate("S.ord.push({id:777,d:ordTom(),shop:'محل الأمانة',st:'n',L:[{item:'خيار',q:20,u:'كرتون',p:9}],note:'',bt:Date.now()});save();go('ord')");p.wait_for_timeout(100)
     t=p.inner_text('#app');ck('(ب) طلب قديم بوحدة وسعر: لا تُعرض الوحدة ولا السعر','كرتون' not in t and 'خيار' in t)
     p.evaluate("ordEdit(777)");p.wait_for_timeout(100);p.fill('#of_q0','25');p.click('#of_b');p.wait_for_timeout(150)
     ck('(ب) تعديل الطلب القديم يُبقي الوحدة والسعر المخزنة (بلا ترحيل)',p.evaluate("JSON.stringify(S.ord.find(o=>o.id==777).L[0])")=='{"item":"خيار","q":25,"u":"كرتون","p":9}',p.evaluate("JSON.stringify(S.ord.find(o=>o.id==777).L[0])"))
-    p.evaluate("OD.d=ordTom();OD.st='all';go('ordt')");p.wait_for_timeout(150)
-    T={g['item']:(g['q'],len(g['c'])) for g in p.evaluate("ordTot(OD.d)")}
+    p.evaluate("go('ordt')");p.wait_for_timeout(150)
+    T={g['item']:(g['q'],len({c['s'] for c in g['c']})) for g in p.evaluate("ordTot()")}  # v73: c قائمة (عميل، مطلوب، متوفر)
     ck('(ب) الإجمالي لكل صنف على كل العملاء مع عدد العملاء',T=={'طماطم':(40,1),'بصل':(15,1),'خيار':(55,2)},T)
     hd=p.evaluate("[...document.querySelectorAll('#ord_tot thead th')].map(x=>x.innerText.trim())")
-    ck('(ب) جدول الإجمالي: الصنف | العدد | العملاء',hd==['الصنف','العدد','العملاء'],hd)
+    ck('(ب) جدول الإجمالي (v73): الصنف | مطلوب | متوفر | ناقص',hd==['الصنف','مطلوب','متوفر','ناقص'],hd)
     ck('(ب) جدول الإجمالي بخطوط واضحة',p.evaluate("(td=>parseFloat(getComputedStyle(td).borderBottomWidth)>0&&parseFloat(getComputedStyle(td).borderLeftWidth)>0)(document.querySelector('#ord_tot tbody td'))"))
     ft=p.inner_text('#ord_tot tfoot');ck('(ب) صف إجمالي أسفل الجدول (3 صنف · 110)','3 صنف' in ft and '110' in ft,ft)
     ck('(ب) الإجمالي بلا وحدة ولا سعر','كرتون' not in p.inner_text('#ord_tot'))
@@ -200,7 +200,7 @@ with sync_playwright() as pw:
     # ================= XSS في الجداول والطلبات =================
     X='<img src=x onerror=window.__x=1>'
     p.evaluate("x=>{S.draft.mode='direct';S.draft.lines=[{shop:x,off:x,item:x,q:1,b:1,s:2}];S.ord.push({id:778,d:ordTom(),shop:x,st:'n',L:[{item:x,q:1}],note:x,bt:Date.now()});SV.open=1;SV.L=[{item:x,q:1,bi:S.stock[1].id,s:9,r:null}];save();svPersist()}",X)
-    for t in['inv','sls','ord','ordt','h_stk','h_set','home']:p.evaluate(f"OD.d=ordTom();go('{t}')");p.wait_for_timeout(80)
+    for t in['inv','sls','ord','ordt','h_stk','h_set','home']:p.evaluate(f"go('{t}')");p.wait_for_timeout(80)
     p.evaluate("svEd(0)");p.wait_for_timeout(100)
     ck('XSS: أسماء خبيثة في الجداول والطلبات لا تُنفَّذ',not p.evaluate("!!window.__x"))
     c.close()

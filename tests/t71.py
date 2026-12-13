@@ -41,7 +41,7 @@ def cfmok(p):
 def mkord(p,shop,lines,d=None,note='',add=False):
     p.evaluate("OD.ed=null;go('ord')");p.wait_for_timeout(300);p.click('#od_new');p.wait_for_timeout(200)
     p.fill('#of_s',shop)
-    if d:p.fill('#of_d',d);p.evaluate(f"OD.ed.d='{d}'")
+    # v73: لا تاريخ في النموذج (d يُكتب داخلياً = اليوم)؛ المعامل d باقٍ للتوافق ولا يُستخدم
     # v72: الطلب صنف+عدد فقط (الوحدة والسعر في الصفوف القديمة للاختبار تُهمل)، وسؤال «عميل جديد» عند الحفظ
     for i,ln in enumerate(lines):
         it,q=ln[0],ln[1]
@@ -95,12 +95,12 @@ with sync_playwright() as pw:
     mM=add_user(O,'d@x.com','دانة','dallal','Abcd1234x')
     ck('إضافة عضو موجود: الرسالة فقط بلا «أعطِ المستخدم»','عضو' in mM and 'أعطِ المستخدم' not in mM and 'Abcd1234x' not in mM,mM)
     # ================= 4) الطلبات: إضافة من المالك =================
-    TOM=O.evaluate("ordTom()");TD=O.evaluate("iso(new Date())")
+    TD=O.evaluate("rToday()")
     O.evaluate("go('ord')");O.wait_for_timeout(300)
-    ck('شاشة الطلبات: التاريخ الافتراضي غداً',O.input_value('#od_d')==TOM)
+    ck('شاشة الطلبات (v73): لا تاريخ تسليم ولا حالة في الواجهة',not O.evaluate("!!document.querySelector('#od_d,#od_st,#of_d,#of_st,.ost-sel')"))
     mkord(O,'مطعم الريم',[('طماطم',200,'فلين',0),('خيار',100,'كرتون',15),('بصل',300,'كيلو',0)],note='قبل الفجر')
     o1=O.evaluate("S.ord.find(o=>o.shop=='مطعم الريم')")
-    ck('حفظ طلب بثلاثة أصناف (الصنف والعدد فقط — v72)',o1 and o1['d']==TOM and o1['st']=='n' and [(l['item'],l['q']) for l in o1['L']]==[('طماطم',200),('خيار',100),('بصل',300)] and all(set(l)=={'item','q'} for l in o1['L']),o1)
+    ck('حفظ طلب بثلاثة أصناف (الصنف والعدد فقط — v72)',o1 and o1['d']==TD and o1['st']=='n' and [(l['item'],l['q']) for l in o1['L']]==[('طماطم',200),('خيار',100),('بصل',300)] and all(set(l)=={'item','q'} for l in o1['L']),o1)
     ck('اسم العميل الجديد لا يُضاف لقائمة العملاء عند «لا»',not O.evaluate("S.shops.includes('مطعم الريم')"))
     ck('العميل من القائمة متاح في النموذج (datalist)',O.evaluate("(()=>{S.shops.push('محل الأمانة');save();ordNew();const r=[...document.querySelectorAll('#of_shops option')].some(o=>o.value=='محل الأمانة');OD.ed=null;render();return r})()"))
     O.wait_for_timeout(2500)
@@ -113,27 +113,23 @@ with sync_playwright() as pw:
     O.evaluate("OD.ed=null;render()")
     O.screenshot(path=f'{SHOT}/t71_orders.png',full_page=True)
     # ================= 5) جدول الإجمالي =================
-    ck('بعد الحفظ تنتقل الشاشة لتاريخ الطلب المحفوظ',O.evaluate("OD.d")==TD)
-    O.evaluate("OD.d=ordTom();go('ordt')");O.wait_for_timeout(300)
-    T=O.evaluate("ordTot(OD.d)");tm={g['item']:(g['q'],len(g['c'])) for g in T}
-    ck('الإجمالي لكل صنف على كل العملاء: خيار 100+100+120 = 320 من 3 عملاء',tm.get('خيار')==(320,3),tm)
+    O.evaluate("go('ordt')");O.wait_for_timeout(300)
+    T=O.evaluate("ordTot()");tm={g['item']:(g['q'],len({c['s'] for c in g['c']})) for g in T}
+    # v73: الإجمالي على كل الطلبات (لا تصفية بتاريخ): خيار 100+100+120+999 = 1319 من 4 عملاء
+    ck('الإجمالي لكل صنف على كل العملاء (v73 كل الطلبات): خيار 1319 من 4 عملاء',tm.get('خيار')==(1319,4),tm)
     ck('الإجمالي: بقية الأصناف (بلا وحدات — v72)',tm.get('طماطم')==(250,2) and tm.get('بصل')==(300,1) and len(tm)==3,tm)
-    ck('الإجمالي لليوم المختار فقط (طلب اليوم لا يدخل في الغد)',not any(q==999 for q,_ in tm.values()))
-    tt=O.inner_text('#ord_tot');ck('جدول الإجمالي يعرض الصنف والعدد وعدد العملاء بلا وحدة','الصنف' in tt and 'العملاء' in tt and '320' in tt and 'كرتون' not in tt,tt[:300])
-    ck('الجدول مرتب أبجدياً',O.evaluate("(a=>a.every((x,i)=>!i||a[i-1].item.localeCompare(x.item,'ar')<=0))(ordTot(OD.d))"))
+    tt=O.inner_text('#ord_tot');ck('جدول الإجمالي يعرض الصنف والمطلوب والمتوفر والناقص بلا وحدة','الصنف' in tt and 'مطلوب' in tt and 'ناقص' in tt and '1,319' in tt and 'كرتون' not in tt,tt[:300])
+    ck('الجدول مرتب أبجدياً',O.evaluate("(a=>a.every((x,i)=>!i||a[i-1].item.localeCompare(x.item,'ar')<=0))(ordTot())"))
     O.screenshot(path=f'{SHOT}/t71_totals.png',full_page=True)
-    O.evaluate("OD.d=iso(new Date());render()");O.wait_for_timeout(200)
-    ck('اختيار التاريخ: اليوم = طلب الفندق فقط',O.evaluate("ordTot(OD.d).map(g=>g.item+g.q).join()")=='خيار999')
-    O.evaluate("OD.d=ordTom();render()")
-    # ================= 6) الحالة والتعديل والحذف =================
-    id1=o1['id'];O.evaluate("go('ord')");O.evaluate(f"ordSt({id1},'r')");O.wait_for_timeout(200)
-    O.evaluate("OD.st='r';go('ordt')");ck('التصفية بالحالة «جُهّز»',O.evaluate("ordTot(OD.d).length")==3 and O.evaluate("ordOf(OD.d).length")==1)
-    O.evaluate("OD.st='n';render()");ck('التصفية «جديد» تستبعد المجهّز',O.evaluate("ordOf(OD.d).length")==2)
-    O.evaluate("OD.st='all';go('ord')");O.wait_for_timeout(200)
+    # ================= 6) المتوفر (بدل الحالة — v73) والتعديل والحذف =================
+    id1=o1['id'];O.evaluate("go('ord')");O.wait_for_timeout(200)
+    O.fill(f'#oa_{id1}_0','150');O.wait_for_timeout(2500)
+    ck('المالك يكتب «المتوفر» فيُحفظ فوراً ويظهر الناقص',O.evaluate(f"S.ord.find(o=>o.id=={id1}).L[0].a")==150 and 'ناقص 50' in O.inner_text(f'#os_{id1}_0'))
+    ck('«المتوفر» وصل للخادم داخل rec (بلا تغيير في الخادم)',sql(f"select rec->'L'->0->>'a' from orders where app_id='{id1}'")=='150')
     O.evaluate(f"ordEdit({id1})");O.wait_for_timeout(200)
     O.fill('#of_q0','250');O.evaluate("ordLDel(2)");O.wait_for_timeout(100);O.click('#of_b');O.wait_for_timeout(2500)
     o1=O.evaluate(f"S.ord.find(o=>o.id=={id1})")
-    ck('تعديل الكمية وحذف صنف من الطلب',o1['L'][0]['q']==250 and len(o1['L'])==2 and o1['st']=='r',o1)
+    ck('تعديل الكمية وحذف صنف من الطلب (والمتوفر والحالة الداخلية باقيان)',o1['L'][0]['q']==250 and o1['L'][0].get('a')==150 and len(o1['L'])==2 and o1['st']=='n',o1)
     ck('التعديل وصل للخادم + سجل «تعديل»',sql(f"select rec->'L'->0->>'q' from orders where app_id='{id1}'")=='250' and int(sql(f"select count(*) from audit_log where tbl='orders' and action='edit' and ref='{id1}'"))>=1)
     idW=O.evaluate("S.ord.find(o=>o.shop=='مطعم الواحة').id");O.evaluate(f"ordDel({idW})");O.wait_for_timeout(300);cfmok(O);O.wait_for_timeout(2500)
     ck('حذف طلب: يختفي من القائمة والإجمالي',O.evaluate(f"!ordLive().some(o=>o.id=={idW})") and 'مطعم الواحة' not in O.inner_text('#app'))
@@ -153,8 +149,8 @@ with sync_playwright() as pw:
     D.evaluate(f"ordEdit({id1})");D.fill('#of_q0','260');D.click('#of_b');D.wait_for_timeout(2500)
     ck('الموظف يعدّل طلب المالك (الطلبات مرجع، بلا قيد «عمليته فقط»)',sql(f"select rec->'L'->0->>'q' from orders where app_id='{id1}'")=='260')
     sql(f"set session_replication_role=replica; update orders set created_at=now()-interval '3 days' where app_id='{id1}'")
-    D.evaluate(f"ordSt({id1},'s')");D.wait_for_timeout(2500)
-    ck('الموظف يعدّل طلباً عمره 3 أيام (بلا قيد «نفس اليوم»)',sql(f"select rec->>'st' from orders where app_id='{id1}'")=='s' and D.evaluate(f"S.ord.find(o=>o.id=={id1}).st")=='s')
+    D.evaluate("go('ord')");D.wait_for_timeout(200);D.fill(f'#oa_{id1}_1','90');D.wait_for_timeout(2500)
+    ck('الموظف يعدّل طلباً عمره 3 أيام (المتوفر، بلا قيد «نفس اليوم»)',sql(f"select rec->'L'->1->>'a' from orders where app_id='{id1}'")=='90' and D.evaluate(f"S.ord.find(o=>o.id=={id1}).L[1].a")==90)
     ck('سجل التدقيق: تعديل الموظف باسمه',sql(f"select count(*) from audit_log where tbl='orders' and action='edit' and user_id='{UID('d@x.com')}'")=='2')
     tO=D.inner_text('#app');D.evaluate("go('ordt')");D.wait_for_timeout(300);tT=D.inner_text('#app')
     ck('الموظف: لا شيء مالي في شاشتي الطلبات والإجمالي',not [w for w in FIN if w in tO+tT],[w for w in FIN if w in tO+tT])
@@ -177,7 +173,13 @@ with sync_playwright() as pw:
     o2=O.evaluate(f"S.ord.find(o=>o.id=={id1})")
     D.evaluate(f"ordInv({id1})");D.wait_for_timeout(500);cfmok(D);D.wait_for_timeout(500)
     sv=D.evaluate("SV");w=D.inner_text('#oi_w') if vis(D,'#oi_w') else ''
-    ck('فاتورة قيد الإعداد: سؤال قبل الاستبدال ثم كمية جزئية بحد المتوفر',[(l['item'],l['q']) for l in sv['L']]==[('طماطم',180)] and 'المتوفر 180' in w,[sv['L'],w])
+    # v73: الطلب فيه «المتوفر» 150 (المطلوب 260) → التحويل يأخذ المتوفر 150 لا المطلوب
+    ck('فاتورة قيد الإعداد: سؤال قبل الاستبدال ثم التحويل بالمتوفر المكتوب (v73)',[(l['item'],l['q']) for l in sv['L']]==[('طماطم',150)] and 'أُضيف المتوفر فقط' not in w,[sv['L'],w])
+    D.evaluate("document.getElementById('m').style.display='none'")
+    D.evaluate("go('ord')");D.wait_for_timeout(200);D.fill(f'#oa_{id1}_0','');D.wait_for_timeout(300)
+    D.evaluate(f"ordInv({id1})");D.wait_for_timeout(500);cfmok(D);D.wait_for_timeout(500)
+    sv=D.evaluate("SV");w=D.inner_text('#oi_w') if vis(D,'#oi_w') else ''
+    ck('بعد مسح «المتوفر»: يرجع للمطلوب 260 وكمية جزئية بحد المخزون 180',[(l['item'],l['q']) for l in sv['L']]==[('طماطم',180)] and 'المتوفر في المخزون 180' in w,[sv['L'],w])
     D.evaluate("document.getElementById('m').style.display='none'")
     D.evaluate("svReset();svPersist()")
     mkord(D,'مطعم السعر',[('طماطم',10,'فلين',12)]);idP=D.evaluate("S.ord.find(o=>o.shop=='مطعم السعر').id")
@@ -189,7 +191,10 @@ with sync_playwright() as pw:
     ck('المحاسب يرى الطلبات','مطعم الريم' in tc and C.evaluate("syCan('ord')"))
     ck('المحاسب: لا إضافة ولا تعديل ولا حذف ولا تحويل',not vis(C,'#od_new') and 'تعديل' not in tc and 'حذف' not in tc and 'تحويل' not in tc and 'للعرض فقط' in tc)
     C.evaluate("ordNew()");ck('المحاسب: ordNew لا تفتح نموذجاً',C.evaluate("OD.ed")is None)
-    r=rest(C,'/rest/v1/orders',{'org_id':ORG,'app_id':'999','rec':{'id':999,'d':TOM,'shop':'محاسب','L':[]}})
+    ck('المحاسب (v73): «المتوفر» للقراءة فقط ولا «مسح الكل»',C.evaluate("!document.querySelector('input.oa')&&!document.querySelector('#od_clr')"))
+    nA=C.evaluate("JSON.stringify(S.ord)");C.evaluate(f"ordA({id1},0,{{value:'5',classList:{{add(){{}},remove(){{}}}}}});ordClr()");C.wait_for_timeout(300)
+    ck('المحاسب: ordA/ordClr مرفوضتان محلياً',C.evaluate("JSON.stringify(S.ord)")==nA)
+    r=rest(C,'/rest/v1/orders',{'org_id':ORG,'app_id':'999','rec':{'id':999,'d':TD,'shop':'محاسب','L':[]}})
     ck('ثغرة: المحاسب يكتب في orders مباشرة → يرفضه الخادم',r['ok']==0 and sql("select count(*) from orders where app_id='999'")=='0',r)
     # ================= 10) «بياناتي» للقراءة عند الموظف + الخادم =================
     D.evaluate("go('sme')");D.wait_for_timeout(300)
@@ -223,7 +228,7 @@ with sync_playwright() as pw:
     ck('إعادة التعيين: الكلمة المولّدة ظاهرة وفيها العين',O.evaluate("$('rp_p').type")=='text' and vis(O,'#rp_p_eye'))
     O.click('#rp_p_eye');ck('العين تخفي كلمة إعادة التعيين',O.evaluate("$('rp_p').type")=='password')
     O.fill('#rp_p','Reset4321z');O.click('#rp_b');O.wait_for_timeout(1800);O.evaluate("document.getElementById('m').style.display='none'")
-    r=rest(D,'/rest/v1/orders',{'org_id':ORG,'app_id':'4242','rec':{'id':4242,'d':TOM,'shop':'مؤقت','L':[]}})
+    r=rest(D,'/rest/v1/orders',{'org_id':ORG,'app_id':'4242','rec':{'id':4242,'d':TD,'shop':'مؤقت','L':[]}})
     ck('كلمة مؤقتة: الخادم يرفض كتابة الطلبات (TJPWD)',r['ok']==0 and r['code']=='TJPWD',r)
     mkord(D,'مطعم الكلمة',[('ليمون',5,'كيس',0)]);D.wait_for_timeout(3000)
     ck('كلمة مؤقتة: الطلب يبقى محلياً وتظهر شاشة التغيير',vis(D,'#pw_1') and D.evaluate("S.ord.some(o=>o.shop=='مطعم الكلمة')") and sql("select count(*) from orders where rec->>'shop'='مطعم الكلمة'")=='0')
@@ -233,7 +238,7 @@ with sync_playwright() as pw:
     sql(f"update org_subs set ends=now()-interval '1 day', kind='y1' where org_id='{ORG}'")
     D.reload();D.wait_for_timeout(3500);D.evaluate("go('ord')");D.wait_for_timeout(300)
     ck('المنتهية: لا إضافة ولا تعديل للطلبات (الموظف)',D.evaluate("SY.exp")==1 and not vis(D,'#od_new') and 'تعديل' not in D.inner_text('#app') and 'مطعم الريم' in D.inner_text('#app'))
-    r=rest(D,'/rest/v1/orders',{'org_id':ORG,'app_id':'4343','rec':{'id':4343,'d':TOM,'shop':'منتهٍ','L':[]}})
+    r=rest(D,'/rest/v1/orders',{'org_id':ORG,'app_id':'4343','rec':{'id':4343,'d':TD,'shop':'منتهٍ','L':[]}})
     ck('المنتهية: الخادم يرفض كتابة الطلبات (TJEXP)',r['ok']==0 and r['code']=='TJEXP',r)
     ck('المنتهية: البانر أحمر',D.evaluate("go('home'),$('sub_bn').className").find('bn-r')>=0)
     # ================= 15) ألوان بانر الاشتراك =================
