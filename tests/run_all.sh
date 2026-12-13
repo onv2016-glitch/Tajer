@@ -84,6 +84,8 @@ run t74 python3 t74.py;   grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t74.lo
 run t74b python3 t74b.py; grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t74b.log || FAIL=1
 # v75: إجمالي السطر قابل للتعديل (شراء وبيع) والدقة في كل الحسابات والتقارير — بلا خادم
 run t75 python3 t75.py; grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t75.log || FAIL=1
+# v76: سرعة التسجيل (لمسات أقل، أزرار ≥48، منع التكرار، تراجع، عرض واضح للخارج) — بلا خادم
+run t76 python3 t76.py; grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t76.log || FAIL=1
 pkill -f "sbmock.py 5440"; pkill -f "fn_serve.ts"; pkill -f "http.server 8099"
 [ $FAIL = 0 ] && say "✅ كل الاختبارات الأساسية نجحت" || say "❌ فيه اختبار فشل — راجع /tmp/test_*.log"
 exit $FAIL
