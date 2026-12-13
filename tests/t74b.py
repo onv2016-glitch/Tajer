@@ -67,6 +67,8 @@ with sync_playwright() as pw:
     ck('المصدر: لا نافذة حذف/إلغاء بالأسلوب القديم',not bad,bad)
     old=['يبقى ظاهراً كملغى','هل أنت متأكد من حذف','عملياتك تبقى','يُلغى من المخزون ويُخصم','هل تلغي السند أيضاً','لن يستطيع الدخول بعد ذلك']
     ck('المصدر: لا عبارات توضيح قديمة زائدة',not [o for o in old if o in SRC],[o for o in old if o in SRC])
-    ck('VER = 2026-12-13 · 74.1 وكاش sw.js = tajer-v12',p.evaluate("VER")=='2026-12-13 · 74.1' and "const V='tajer-v12'" in open(os.path.join(ROOT,'sw.js'),encoding='utf-8').read(),p.evaluate("VER"))
+    # الرقم الدقيق يُفحص في اختبار الإصدار الأحدث؛ هنا: لا يرجع عن 74.1 ولا الكاش عن v12
+    swv=int(re.search(r"const V='tajer-v(\d+)'",open(os.path.join(ROOT,'sw.js'),encoding='utf-8').read()).group(1))
+    ck('VER للإصدار 74.1 أو أحدث وكاش sw.js v12 أو أحدث',float(p.evaluate("VER").split('·')[-1])>=74.1 and swv>=12,p.evaluate("VER"))
     ck('بلا أخطاء صفحة',not ERR,ERR[:3])
     print('RESULT',sum(1 for _,o in R if o),'/',len(R),[n for n,o in R if not o])
