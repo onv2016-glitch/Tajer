@@ -80,6 +80,8 @@ run t72 python3 t72.py;   grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t72.lo
 run t73 python3 t73.py;   grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t73.log || FAIL=1
 # v74: فاتورة المخزون (السطر دفعة فوراً، الشارات، التعديل بعد البيع بسبب، الإنهاء)، الرئيسية = الكشوف، والمزامنة وحد 50 عضواً على خادم v74
 run t74 python3 t74.py;   grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t74.log || FAIL=1
+# v74-fix: نصوص تأكيد الحذف والإلغاء الموحّدة — بلا خادم
+run t74b python3 t74b.py; grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t74b.log || FAIL=1
 pkill -f "sbmock.py 5440"; pkill -f "fn_serve.ts"; pkill -f "http.server 8099"
 [ $FAIL = 0 ] && say "✅ كل الاختبارات الأساسية نجحت" || say "❌ فيه اختبار فشل — راجع /tmp/test_*.log"
 exit $FAIL

@@ -226,7 +226,9 @@ with sync_playwright() as pw:
     ck('15) XSS في الصنف والمورد والسبب والمستخدم لا يُنفَّذ',not p.evaluate("!!window.__x"))
     p.evaluate("go('stk')");p.wait_for_timeout(80);p.screenshot(path=f'{SHOT}/t74_stk.png',full_page=True)
     ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    ck('VER = 2026-12-13 · 74 وكاش sw.js = tajer-v11',p.evaluate("VER")=='2026-12-13 · 74' and "const V='tajer-v11'" in open(os.path.join(ROOT,'sw.js'),encoding='utf-8').read(),p.evaluate("VER"))
+    # v74-fix: الرقم الدقيق للإصدار اللاحق في اختباره؛ هنا لا يرجع الإصدار عن 74 ولا الكاش عن v11
+    swv=int(re.search(r"const V='tajer-v(\d+)'",open(os.path.join(ROOT,'sw.js'),encoding='utf-8').read()).group(1))
+    ck('VER للإصدار 74 أو أحدث وكاش sw.js v11 أو أحدث',float(p.evaluate("VER").split('·')[-1])>=74 and swv>=11,p.evaluate("VER"))
     c.close()
     ck('(أ) بلا أخطاء صفحة',not ERR,ERR[:3])
 
