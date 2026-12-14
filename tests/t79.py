@@ -152,8 +152,15 @@ with sync_playwright() as pw:
         ck('(ب) كلمة موظف عربية تُرفض قبل الإرسال ولا يُنشأ حساب',O.inner_text('#us_x')==PWM and sql("select count(*) from auth.users where email='e79@x.com'",'tj12')=='0',O.inner_text('#us_x'))
         O.fill('#us_p','Temp2026x');O.click('#us_b');O.wait_for_timeout(2000)
         ck('(ب) ...وإنجليزية تُقبل ويُنشأ الحساب',sql("select count(*) from auth.users where email='e79@x.com'",'tj12')=='1',O.inner_text('#app')[:150])
-        O.evaluate("go('sus')");O.wait_for_timeout(1200);i=O.evaluate("(SY.mem||[]).findIndex(m=>m.email=='e79@x.com')")
-        O.evaluate(f"syPwReset({i})");O.wait_for_timeout(200)
+        # الموظف الجديد «بانتظار القبول» (كل إضافة = دعوة، v70): إعادة التعيين من قائمة الدعوات
+        i=-1;inv=0
+        for _ in range(20):
+            i=O.evaluate("(SY.mem||[]).findIndex(m=>m.email=='e79@x.com')")
+            if i>=0:break
+            i=O.evaluate("(SY.invs||[]).findIndex(m=>m.email=='e79@x.com')")
+            if i>=0:inv=1;break
+            O.evaluate("try{syUsersLoad()}catch(e){}");O.wait_for_timeout(500)
+        O.evaluate(f"syPwReset({i},{inv})");O.wait_for_timeout(300)
         ck('(ب) إعادة تعيين كلمة الموظف: الشرح يطابق القاعدة','حروف وأرقام إنجليزية فقط' in O.inner_text('#m'))
         O.fill('#rp_p','موقتة١٢٣٤٥');O.click('#rp_b');O.wait_for_timeout(600)
         ck('(ب) ...وكلمة عربية تُرفض',O.inner_text('#rp_x')==PWM)
@@ -165,7 +172,9 @@ with sync_playwright() as pw:
         E.fill('#pw_1','عربية1234x');E.fill('#pw_2','عربية1234x');E.click('#pw_b');E.wait_for_timeout(400)
         ck('(ب) التغيير الإجباري يرفض العربية',E.inner_text('#aue')==PWM and vis(E,'#pw_1'))
         E.fill('#pw_1','Mine2026x');E.fill('#pw_2','Mine2026x');E.click('#pw_b');E.wait_for_timeout(3000)
-        ck('(ب) ...ويقبل الإنجليزية ويدخل',not vis(E,'#au') and E.evaluate("SY.role")=='dallal',au(E)[:120])
+        ck('(ب) ...ويقبل الإنجليزية (ثم الدعوة كما في v70)',not vis(E,'#pw_1') and ('قبول' in au(E) or not vis(E,'#au')),au(E)[:120])
+        if E.evaluate("!![...document.querySelectorAll('#au button')].find(b=>b.innerText.trim()=='قبول')"):E.click("#au button:text-is('قبول')");E.wait_for_timeout(3500)
+        ck('(ب) ...ويدخل موظفاً',not vis(E,'#au') and E.evaluate("SY.role")=='dallal',au(E)[:120])
         c.close()
     src=open(os.path.join(ROOT,'index.html'),encoding='utf-8').read();sw=open(os.path.join(ROOT,'sw.js'),encoding='utf-8').read()
     ck('VER = 2026-12-14 · 79 وكاش sw.js = tajer-v17',"VER='2026-12-14 · 79'" in src and "const V='tajer-v17'" in sw)
