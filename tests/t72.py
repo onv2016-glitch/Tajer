@@ -28,7 +28,7 @@ NAVM="(()=>{const n=$('nav');return{ov:Math.max(0,n.scrollWidth-n.clientWidth),t
 with sync_playwright() as pw:
     br=pw.chromium.launch()
     # ================= (أ) + (د): لكل دور — شريط التبويبات والصلاحيات =================
-    P71=json.load(open(os.path.join(HERE,'perm_v71.json')))
+    P71=json.load(open(os.path.join(HERE,'perm_v79.json')))  # v79: = perm_v71 + slog، و«فاتورة بيع مخزون» (نموذج إنشاء) مخفية عن المحاسب والمنتهية
     for role,ex in [('local',0),('owner',0),('owner',1),('dallal',0),('dallal',1),('accountant',0)]:
         nm=role+('_exp' if ex else '');c,p=newp(br);p.evaluate(SEED);p.evaluate(ROLE,[role,ex]);p.wait_for_timeout(150)
         if nm in P71:

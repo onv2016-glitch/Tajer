@@ -235,7 +235,7 @@ with sync_playwright() as pw:
     # ======================= (ب) مع خادم v74 =======================
     sql("truncate orgs, auth.users, mock.pw, sub_codes, sub_log, invites, pw_temp cascade")
     CA='TJ-AAAA-7474-7777';sql(f"insert into sub_codes(hash,hint,kind) values (code_hash('{CA}'),'7777','y1')")
-    def signup(p,em,pw='123456'):
+    def signup(p,em,pw='Pass1234'):
         p.goto(URL);p.wait_for_timeout(400);p.click("text=حساب جديد");p.fill('#au_e',em);p.fill('#au_p',pw);p.click('#au_b');p.wait_for_timeout(1200)
     def login(p,em,pw):
         p.goto(URL);p.wait_for_timeout(500);p.fill('#au_e',em);p.fill('#au_p',pw);p.click('#au_b');p.wait_for_timeout(1500)
@@ -256,7 +256,7 @@ with sync_playwright() as pw:
     ck('16) الفاتورة المفتوحة متزامنة (drafts: sd)',str(S1['id']) in sql(f"select rec->>'ids' from drafts where org_id='{ORG}' and kind='sd'"))
     O.reload();O.wait_for_timeout(2500);O.evaluate("go('sti')");O.wait_for_timeout(200)
     ck('16) بعد إعادة التحميل: السطر في المخزون مرة واحدة والفاتورة مفتوحة',O.evaluate(f"S.stock.filter(b=>b.id=={S1['id']}).length")==1 and O.evaluate("sdLines().length")==1 and vis(O,'#sd_open_h'))
-    o2c,O2=newp(br,SB);login(O2,'o74@x.com','123456');O2.wait_for_timeout(1500);O2.evaluate("go('sti')");O2.wait_for_timeout(200)
+    o2c,O2=newp(br,SB);login(O2,'o74@x.com','Pass1234');O2.wait_for_timeout(1500);O2.evaluate("go('sti')");O2.wait_for_timeout(200)
     ck('16) جهاز ثانٍ للمالك: الدفعة في مخزونه والفاتورة مفتوحة',O2.evaluate(f"S.stock.filter(b=>b.id=={S1['id']}&&!b.x).length")==1 and O2.evaluate("sdLines().length")==1,O2.evaluate("S.sd"))
     # البيع ثم منع الإلغاء من الخادم
     ck('17) بيع 50 من السطر',sell(O,'محل الأمانة',S1['id'],50,13)==1);push(O)

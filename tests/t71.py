@@ -20,7 +20,7 @@ def newp(br,sb=SB,w=390,h=800):
     c=br.new_context(viewport={'width':w,'height':h},device_scale_factor=1);c.add_init_script(f"window.__SBURL='{sb}'");p=c.new_page();p.on('pageerror',lambda e:ERR.append(str(e)[:150]));p.on('dialog',lambda d:d.accept());return c,p
 def vis(p,s):return p.evaluate("s=>{const e=document.querySelector(s);return !!e&&getComputedStyle(e).display!='none'}",s)
 def au(p):return p.inner_text('#au') if vis(p,'#au') else ''
-def signup(p,em,pw='123456'):
+def signup(p,em,pw='Pass1234'):
     p.goto(URL);p.wait_for_timeout(400);p.click("text=حساب جديد");p.fill('#au_e',em);p.fill('#au_p',pw);p.click('#au_b');p.wait_for_timeout(1200)
 def login(p,em,pw,goto=True):
     if goto:p.goto(URL);p.wait_for_timeout(500)
@@ -310,7 +310,7 @@ with sync_playwright() as pw:
     ck('390px: لا تمرير أفقي في شاشات الطلبات',all(O.evaluate(f"go('{t}'),document.documentElement.scrollWidth<=window.innerWidth+1") for t in['ord','ordt']))
     ck('390px: جدول الإجمالي كامل داخل البطاقة (بلا قص)',O.evaluate("go('ordt'),(t=>t.scrollWidth<=t.parentElement.clientWidth+1)($('ord_tot'))"))
     ck('390px: أزرار الطلب في سطر واحد',O.evaluate("go('ord'),[...document.querySelectorAll('.ordb')].every(d=>{const b=[...d.children].map(x=>x.getBoundingClientRect().top);return Math.max(...b)-Math.min(...b)<2})"))
-    wc,W=newp(br,SB,1280,800);login(W,'o@x.com','123456');W.wait_for_timeout(1500);W.evaluate("go('ordt')");W.wait_for_timeout(300)
+    wc,W=newp(br,SB,1280,800);login(W,'o@x.com','Pass1234');W.wait_for_timeout(1500);W.evaluate("go('ordt')");W.wait_for_timeout(300)
     W.screenshot(path=f'{SHOT}/t71_totals_desktop.png',full_page=True)
     ck('سطح المكتب: جدول الإجمالي ظاهر',vis(W,'#ord_tot'))
     ck('بلا أخطاء صفحة',not ERR,ERR)

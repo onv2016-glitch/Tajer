@@ -321,7 +321,7 @@ with sync_playwright() as pw:
     h=p.evaluate("stAllHtml('shop','0','9','det').html+stAllHtml('shop','0','9','sum').html")
     p.evaluate("h=>{const d=document.createElement('div');d.innerHTML=h;document.body.append(d)}",h);p.wait_for_timeout(100)
     ck('XSS: أسماء خبيثة في الكشف الجماعي لا تُنفَّذ','<img src=x' not in h and not p.evaluate("!!window.__x"))
-    P71=json.load(open(os.path.join(HERE,'perm_v71.json')))
+    P71=json.load(open(os.path.join(HERE,'perm_v79.json')))  # v79: = perm_v71 + slog، و«فاتورة بيع مخزون» (نموذج إنشاء) مخفية عن المحاسب والمنتهية
     diffs={}
     for role,ex in [('local',0),('owner',0),('owner',1),('dallal',0),('dallal',1),('accountant',0)]:
         nm=role+('_exp' if ex else '');cc,q=newp(br);q.evaluate(ROLE,[role,ex])

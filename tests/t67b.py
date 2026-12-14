@@ -17,7 +17,7 @@ def newp(br):
 def vis(p,s):return p.evaluate("s=>{const e=document.querySelector(s);return !!e&&getComputedStyle(e).display!='none'}",s)
 def login(p,em,up=False):
     if up:p.click("text=حساب جديد")
-    p.fill('#au_e',em);p.fill('#au_p','123456');p.click('#au_b');p.wait_for_timeout(1000)
+    p.fill('#au_e',em);p.fill('#au_p','Pass1234');p.click('#au_b');p.wait_for_timeout(1000)
 def conf(p):
     for _ in range(3):
         p.evaluate("""()=>{for(const id of ['cx','cf','m']){const e=document.getElementById(id);if(e&&getComputedStyle(e).display!='none'&&e.innerHTML){const b=[...e.querySelectorAll('button')].filter(b=>!b.classList.contains('alt'));if(b.length)b[b.length-1].click()}}}""");p.wait_for_timeout(150)

@@ -30,8 +30,8 @@ with sync_playwright() as pw:
     o.evaluate(JS,7919*5);o.evaluate("S._rev=revNow();save()");legacy=o.evaluate("({n:S.sales.length,v:S.vch.length,st:S.stock.length,fp:syFp()})");print('legacy',legacy)
     o.reload();o.wait_for_timeout(500)
     login(o,'o@x.com','wrong1');ck('دخول بحساب غير موجود يعطي رسالة',('غير صحيحة' in o.inner_text('#aue')),o.inner_text('#aue'))
-    login(o,'o@x.com','12345',True);ck('كلمة مرور قصيرة ترفض',('ضعيفة' in o.inner_text('#aue')),o.inner_text('#aue'))
-    login(o,'o@x.com','123456',True);ck('بعد التسجيل: شاشة إنشاء منشأة',('إنشاء المنشأة' in o.inner_text('#au')))
+    login(o,'o@x.com','12345',True);ck('كلمة مرور قصيرة ترفض',('ضعيفة' in o.inner_text('#aue') or '8 أحرف' in o.inner_text('#aue')),o.inner_text('#aue'))  # v79: الرسالة صارت «بحروف وأرقام إنجليزية فقط (8 أحرف على الأقل)»
+    login(o,'o@x.com','Pass1234',True);ck('بعد التسجيل: شاشة إنشاء منشأة',('إنشاء المنشأة' in o.inner_text('#au')))
     o.fill('#og_n','مؤسسة تجربة');o.fill('#og_w','غيث');o.click('#og_b');o.wait_for_timeout(1500)
     ck('شاشة رفع البيانات القديمة',('رفع البيانات الآن' in o.inner_text('#au')),o.inner_text('#au')[:80])
     o.click('#up_b');o.wait_for_timeout(6000)
@@ -47,8 +47,8 @@ with sync_playwright() as pw:
     ck('المالك يرى قسم المستخدمين',o.evaluate("SC.find(s=>s.id=='set').subs.some(x=>x[0]=='sus')"))
     # ---------- الدلال ----------
     dctx,d=newp(br);d.goto(URL);d.wait_for_timeout(400)
-    login(d,'d@x.com','123456',True);ck('الدلال غير المضاف: رسالة أرسل إيميلك للمالك',('d@x.com' in d.inner_text('#au')) and ('المالك' in d.inner_text('#au')))
-    actx,a=newp(br);a.goto(URL);a.wait_for_timeout(400);login(a,'a@x.com','123456',True)
+    login(d,'d@x.com','Pass1234',True);ck('الدلال غير المضاف: رسالة أرسل إيميلك للمالك',('d@x.com' in d.inner_text('#au')) and ('المالك' in d.inner_text('#au')))
+    actx,a=newp(br);a.goto(URL);a.wait_for_timeout(400);login(a,'a@x.com','Pass1234',True)
     o.evaluate("go('sus')");o.wait_for_timeout(500)
     o.fill('#us_e','d@x.com');o.fill('#us_n','سالم الدلال');o.select_option('#us_r','dallal');o.click("text=إضافة >> nth=-1") if False else o.evaluate("syAddUser()");o.wait_for_timeout(900)
     o.fill('#us_e','a@x.com');o.fill('#us_n','المحاسب فهد');o.select_option('#us_r','accountant');o.evaluate("syAddUser()");o.wait_for_timeout(900)
@@ -116,7 +116,7 @@ with sync_playwright() as pw:
     ck('عند عودة الاتصال تُرفع العملية',sql("select count(*) from expenses where rec->>'t'='offl'")=='1')
     # ---------- خروج ودخول ----------
     o.evaluate("syOut2()");o.wait_for_timeout(1500);ck('بعد الخروج تظهر شاشة الدخول',vis(o,'#au'))
-    login(o,'o@x.com','123456');o.wait_for_timeout(2000)
+    login(o,'o@x.com','Pass1234');o.wait_for_timeout(2000)
     ck('الدخول مجدداً بلا رفع من جديد',app_ready(o) and int(sql("select count(*) from sales"))==cnt['sales']+1,o.inner_text('#au')[:80])
     fo=o.evaluate("syFp()");ck('بصمة المالك مستقرة',fo['نقد']==o.evaluate("bxBal('cash')"))
     # الدلال ينزّل عند الخروج
