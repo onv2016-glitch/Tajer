@@ -191,12 +191,12 @@ with sync_playwright() as pw:
     if not NOSRV:
         sql("truncate orgs, auth.users, mock.pw, sub_codes, sub_log, invites, pw_temp cascade")
         sql("insert into sub_codes(hash,hint,kind) values (code_hash('TJ-QQQQ-7777-1111'),'1111','y1')")
-        a,A=newp(br,SB);A.goto(URL);A.wait_for_timeout(400);A.click("text=حساب جديد");A.fill('#au_e','o77@x.com');A.fill('#au_p','123456');A.click('#au_b');A.wait_for_timeout(1300)
+        a,A=newp(br,SB);A.goto(URL);A.wait_for_timeout(400);A.click("text=حساب جديد");A.fill('#au_e','o77@x.com');A.fill('#au_p','Pass1234');A.click('#au_b');A.wait_for_timeout(1300)
         A.fill('#og_n','منشأة 77');A.fill('#og_w','غيث');A.fill('#og_c','TJ-QQQQ-7777-1111');A.click('#og_b');A.wait_for_timeout(2600)
         A.evaluate("S.shops=['ع1','ع2'];S.items=[{n:'طماطم',p:0,b:''}];[1,2].forEach(i=>S.ord.push({id:7700+i,d:rToday(),shop:'ع'+i,st:'n',L:[{item:'طماطم',q:100}],bt:Date.now()+i,x:0}));save();go('ordt')");A.wait_for_timeout(200)
         A.fill(f'#ot_{TI(A,"طماطم")}','150');A.dispatch_event(f'#ot_{TI(A,"طماطم")}','change');A.evaluate("syPush()");A.wait_for_timeout(2500)
         ck('5) الخادم: الطلبان وسجل المتوفر الإجمالي في orders',sql("select count(*) from orders where rec->>'k'='tot' and (rec->>'at')::numeric=150")=='1' and sql("select count(*) from orders where rec->>'k' is null")=='2')
-        b,B=newp(br,SB);B.goto(URL);B.wait_for_timeout(500);B.fill('#au_e','o77@x.com');B.fill('#au_p','123456');B.click('#au_b');B.wait_for_timeout(3500)
+        b,B=newp(br,SB);B.goto(URL);B.wait_for_timeout(500);B.fill('#au_e','o77@x.com');B.fill('#au_p','Pass1234');B.click('#au_b');B.wait_for_timeout(3500)
         B.evaluate("go('ordt')");B.wait_for_timeout(200)
         ck('5) الجهاز الثاني يستقبل المتوفر الإجمالي',B.evaluate("ordAT('طماطم')")==150 and B.evaluate("ordLive().length")==2,B.evaluate("JSON.stringify(S.ord)")[:200])
         # تعارض: كل جهاز يوزّع 100 (المجموع 200 > 150) بدون اتصال بينهما

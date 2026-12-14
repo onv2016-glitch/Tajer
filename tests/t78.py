@@ -26,7 +26,7 @@ def vis(p,s):return p.evaluate("s=>{const e=document.querySelector(s);return !!e
 def newp(br,w=390,h=844):
     c=br.new_context(viewport={'width':w,'height':h},device_scale_factor=1);c.add_init_script(f"window.__SBURL='{SB}'");p=c.new_page();p.on('pageerror',lambda e:ERR.append(str(e)[:150]));p.on('dialog',lambda d:d.accept());return c,p
 def au(p):return p.inner_text('#au') if vis(p,'#au') else ''
-def signup(p,em,pw='123456'):
+def signup(p,em,pw='Pass1234'):
     p.goto(URL);p.wait_for_timeout(400);p.click("text=حساب جديد");p.fill('#au_e',em);p.fill('#au_p',pw);p.click('#au_b');p.wait_for_timeout(1300)
 def login(p,em,pw,goto=True):
     if goto:p.goto(URL);p.wait_for_timeout(500)
@@ -101,7 +101,7 @@ with sync_playwright() as pw:
     ck('(أ) عدم التطابق برسالة',"غير متطابقتين" in Rp.inner_text('#aue'))
     Rp.fill('#rs_2','NewPass2026');Rp.click('#rs_b');Rp.wait_for_timeout(1500)
     ck('(أ) الحفظ ⇒ رسالة «تم تغيير كلمة المرور» وشاشة الدخول (لا جلسة على هذا الجهاز)','تم تغيير كلمة المرور' in au(Rp) and vis(Rp,'#au_e'),au(Rp)[:200])
-    login(Rp,'o78@x.com','123456',goto=False)
+    login(Rp,'o78@x.com','Pass1234',goto=False)
     ck('(أ) الكلمة القديمة لا تعمل',vis(Rp,'#au') and 'غير صحيحة' in Rp.inner_text('#aue'))
     login(Rp,'o78@x.com','NewPass2026',goto=False);Rp.wait_for_timeout(1500)
     ck('(أ) الكلمة الجديدة تعمل',not vis(Rp,'#au') and Rp.evaluate("SY.on"))
@@ -160,7 +160,8 @@ with sync_playwright() as pw:
         Z.evaluate("RCV={access:'x',exp:Date.now()+9e5};auReset()");Z.wait_for_timeout(80);b=Z.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
         ck(f'(أ) لا تجاوز أفقي على {w} (الطلب وكلمة المرور الجديدة)',a and b)
     sw=open(os.path.join(ROOT,'sw.js'),encoding='utf-8').read()
-    ck('VER = 2026-12-14 · 78 وكاش sw.js = tajer-v16',Z.evaluate("VER")=='2026-12-14 · 78' and "const V='tajer-v16'" in sw,Z.evaluate("VER"))
+    swv=int(re.search(r"const V='tajer-v(\d+)'",sw).group(1))
+    ck('VER للإصدار 78 أو أحدث وكاش v16 أو أحدث (الدقيق في اختبار الإصدار الأحدث)',float(Z.evaluate("VER").split('·')[-1])>=78 and swv>=16,Z.evaluate("VER"))
     src=open(os.path.join(ROOT,'index.html'),encoding='utf-8').read()
     ck('لا مفتاح خدمة ولا سر في الصفحة',not re.search(r'sb_secret_|service_role',src) and src.count("const AU_BACK=")==1)
     zc.close();oc.close();fc.close()

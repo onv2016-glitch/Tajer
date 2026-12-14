@@ -19,7 +19,7 @@ def newp(br,sb=SB9):
     c=br.new_context(viewport={'width':390,'height':800});c.add_init_script(f"window.__SBURL='{sb}'");p=c.new_page();p.on('pageerror',lambda e:ERR.append(str(e)[:150]));p.on('dialog',lambda d:d.accept());return c,p
 def vis(p,s):return p.evaluate("s=>{const e=document.querySelector(s);return !!e&&getComputedStyle(e).display!='none'}",s)
 def signup(p,em):
-    p.goto(URL);p.wait_for_timeout(400);p.click("text=حساب جديد");p.fill('#au_e',em);p.fill('#au_p','123456');p.click('#au_b');p.wait_for_timeout(1200)
+    p.goto(URL);p.wait_for_timeout(400);p.click("text=حساب جديد");p.fill('#au_e',em);p.fill('#au_p','Pass1234');p.click('#au_b');p.wait_for_timeout(1200)
 def mkorg(p,nm,who,code):
     p.fill('#og_n',nm);p.fill('#og_w',who)
     if code is not None:p.fill('#og_c',code)

@@ -16,7 +16,7 @@ def newp(br):
     c=br.new_context(viewport={'width':390,'height':800});c.add_init_script("window.__SBURL='http://127.0.0.1:54400'");p=c.new_page();p.on('pageerror',lambda e:ERR.append(str(e)[:150]));p.on('dialog',lambda d:d.accept());return c,p
 def login(p,em,up=False):
     if up:p.click("text=حساب جديد")
-    p.fill('#au_e',em);p.fill('#au_p','123456');p.click('#au_b');p.wait_for_timeout(1000)
+    p.fill('#au_e',em);p.fill('#au_p','Pass1234');p.click('#au_b');p.wait_for_timeout(1000)
 with sync_playwright() as pw:
     br=pw.chromium.launch()
     c1,A=newp(br);A.goto(URL);A.wait_for_timeout(400);A.screenshot(path='/tmp/s_login.png')

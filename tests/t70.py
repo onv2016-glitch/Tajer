@@ -18,7 +18,7 @@ def newp(br,sb=SB):
     c=br.new_context(viewport={'width':390,'height':800},device_scale_factor=1);c.add_init_script(f"window.__SBURL='{sb}'");p=c.new_page();p.on('pageerror',lambda e:ERR.append(str(e)[:150]));p.on('dialog',lambda d:d.accept());return c,p
 def vis(p,s):return p.evaluate("s=>{const e=document.querySelector(s);return !!e&&getComputedStyle(e).display!='none'}",s)
 def au(p):return p.inner_text('#au') if vis(p,'#au') else ''
-def signup(p,em,pw='123456'):
+def signup(p,em,pw='Pass1234'):
     p.goto(URL);p.wait_for_timeout(400);p.click("text=حساب جديد");p.fill('#au_e',em);p.fill('#au_p',pw);p.click('#au_b');p.wait_for_timeout(1200)
 def login(p,em,pw,goto=True):
     if goto:p.goto(URL);p.wait_for_timeout(500)

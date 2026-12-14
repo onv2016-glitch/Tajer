@@ -17,7 +17,7 @@ def newp(br):
 def vis(p,s):return p.evaluate("s=>{const e=document.querySelector(s);return !!e&&getComputedStyle(e).display!='none'}",s)
 def login(p,em,up=False):
     if up:p.click("text=حساب جديد")
-    p.fill('#au_e',em);p.fill('#au_p','123456');p.click('#au_b');p.wait_for_timeout(1000)
+    p.fill('#au_e',em);p.fill('#au_p','Pass1234');p.click('#au_b');p.wait_for_timeout(1000)
 # فواتير بسطر واحد عبر مصدر الأرقام الحقيقي takeNo('i')، مع سند قبض مرتبط اختياري (نفس ما يفعله البيع من المخزون)
 MKINV="""([k,shop,d,pay])=>{const out=[];for(let i=0;i<k;i++){const n=takeNo('i'),id=uid();S.sales.push({id,inv:n,d:d||iso(new Date()),shop,off:'م68',item:'خيار',q:1,b:1,s:2,bt:Date.now(),x:0});
  if(pay)mkV('q',shop,2,'cash',d||iso(new Date()),'سداد فاتورة '+ni(n),{si:n});out.push(n)}save();return out}"""
