@@ -131,7 +131,7 @@ with sync_playwright() as pw:
     T={g['item']:(g['q'],len({c['s'] for c in g['c']})) for g in p.evaluate("ordTot()")}  # v73: c قائمة (عميل، مطلوب، متوفر)
     ck('(ب) الإجمالي لكل صنف على كل العملاء مع عدد العملاء',T=={'طماطم':(40,1),'بصل':(15,1),'خيار':(55,2)},T)
     hd=p.evaluate("[...document.querySelectorAll('#ord_tot thead th')].map(x=>x.innerText.trim())")
-    ck('(ب) جدول الإجمالي (v73): الصنف | مطلوب | متوفر | ناقص',hd==['الصنف','مطلوب','متوفر','ناقص'],hd)
+    ck('(ب) جدول الإجمالي (v77): الصنف | مطلوب | متوفر | باقي',hd==['الصنف','مطلوب','متوفر','باقي'],hd)
     ck('(ب) جدول الإجمالي بخطوط واضحة',p.evaluate("(td=>parseFloat(getComputedStyle(td).borderBottomWidth)>0&&parseFloat(getComputedStyle(td).borderLeftWidth)>0)(document.querySelector('#ord_tot tbody td'))"))
     ft=p.inner_text('#ord_tot tfoot');ck('(ب) صف إجمالي أسفل الجدول (3 صنف · 110)','3 صنف' in ft and '110' in ft,ft)
     ck('(ب) الإجمالي بلا وحدة ولا سعر','كرتون' not in p.inner_text('#ord_tot'))

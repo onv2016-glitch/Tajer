@@ -118,13 +118,13 @@ with sync_playwright() as pw:
     # v73: الإجمالي على كل الطلبات (لا تصفية بتاريخ): خيار 100+100+120+999 = 1319 من 4 عملاء
     ck('الإجمالي لكل صنف على كل العملاء (v73 كل الطلبات): خيار 1319 من 4 عملاء',tm.get('خيار')==(1319,4),tm)
     ck('الإجمالي: بقية الأصناف (بلا وحدات — v72)',tm.get('طماطم')==(250,2) and tm.get('بصل')==(300,1) and len(tm)==3,tm)
-    tt=O.inner_text('#ord_tot');ck('جدول الإجمالي يعرض الصنف والمطلوب والمتوفر والناقص بلا وحدة','الصنف' in tt and 'مطلوب' in tt and 'ناقص' in tt and '1,319' in tt and 'كرتون' not in tt,tt[:300])
+    tt=O.inner_text('#ord_tot');ck('جدول الإجمالي يعرض الصنف والمطلوب والمتوفر والباقي بلا وحدة (v77: باقي)','الصنف' in tt and 'مطلوب' in tt and 'باقي' in tt and '1,319' in tt and 'كرتون' not in tt,tt[:300])
     ck('الجدول مرتب أبجدياً',O.evaluate("(a=>a.every((x,i)=>!i||a[i-1].item.localeCompare(x.item,'ar')<=0))(ordTot())"))
     O.screenshot(path=f'{SHOT}/t71_totals.png',full_page=True)
     # ================= 6) المتوفر (بدل الحالة — v73) والتعديل والحذف =================
     id1=o1['id'];O.evaluate("go('ord')");O.wait_for_timeout(200)
     O.fill(f'#oa_{id1}_0','150');O.wait_for_timeout(2500)
-    ck('المالك يكتب «المتوفر» فيُحفظ فوراً ويظهر الناقص',O.evaluate(f"S.ord.find(o=>o.id=={id1}).L[0].a")==150 and 'ناقص 50' in O.inner_text(f'#os_{id1}_0'))
+    ck('المالك يكتب «المتوفر» فيُحفظ فوراً ويظهر الباقي',O.evaluate(f"S.ord.find(o=>o.id=={id1}).L[0].a")==150 and 'باقي 50' in O.inner_text(f'#os_{id1}_0'))
     ck('«المتوفر» وصل للخادم داخل rec (بلا تغيير في الخادم)',sql(f"select rec->'L'->0->>'a' from orders where app_id='{id1}'")=='150')
     O.evaluate(f"ordEdit({id1})");O.wait_for_timeout(200)
     O.fill('#of_q0','250');O.evaluate("ordLDel(2)");O.wait_for_timeout(100);O.click('#of_b');O.wait_for_timeout(2500)

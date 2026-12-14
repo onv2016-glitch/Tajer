@@ -217,11 +217,11 @@ with sync_playwright() as pw:
     p.fill('#oa_9001_0','8');p.wait_for_timeout(80)
     l=p.evaluate("S.ord.find(o=>o.id==9001).L[0]");st=p.inner_text('#os_9001_0')
     ck('4) الكتابة تُحفظ فوراً (بلا زر) في S والتخزين',l.get('a')==8 and json.loads(p.evaluate("localStorage.getItem('hisbat_v1')"))['ord'][0]['L'][0].get('a')==8,l)
-    ck('4) «مطلوب 10 · متوفر 8 · ناقص 2» والناقص أحمر','مطلوب 10' in st and 'متوفر 8' in st and 'ناقص 2' in st and p.evaluate("getComputedStyle(document.querySelector('#os_9001_0 .neg')).color")==p.evaluate("getComputedStyle(document.querySelector('.neg')).color"),st)
+    ck('4) «مطلوب 10 · متوفر 8 · باقي 2» (v77: كان ناقص) والباقي أحمر','مطلوب 10' in st and 'متوفر 8' in st and 'باقي 2' in st and p.evaluate("getComputedStyle(document.querySelector('#os_9001_0 .neg')).color")==p.evaluate("getComputedStyle(document.querySelector('.neg')).color"),st)
     p.fill('#oa_9001_0','10');p.wait_for_timeout(60);st=p.inner_text('#os_9001_0')
-    ck('4) عند التطابق علامة ✓ بلا ناقص','✓' in st and 'ناقص' not in st,st)
+    ck('4) عند التطابق علامة ✓ بلا باقي','✓' in st and 'باقي' not in st,st)
     p.fill('#oa_9001_0','0');p.wait_for_timeout(60);st=p.inner_text('#os_9001_0')
-    ck('4) 0 = غير متوفر (يختلف عن الفارغ)',p.evaluate("S.ord.find(o=>o.id==9001).L[0].a")==0 and 'ناقص 10' in st,st)
+    ck('4) 0 = غير متوفر (يختلف عن الفارغ)',p.evaluate("S.ord.find(o=>o.id==9001).L[0].a")==0 and 'باقي 10' in st,st)
     p.fill('#oa_9001_0','');p.wait_for_timeout(60)
     ck('4) مسح الخانة = فارغ (يُحذف a)','a' not in p.evaluate("S.ord.find(o=>o.id==9001).L[0]") and 'متوفر' not in p.inner_text('#os_9001_0'))
     p.fill('#oa_9001_0','-3');p.wait_for_timeout(60)
@@ -253,7 +253,7 @@ with sync_playwright() as pw:
     # الإجمالي
     p.evaluate("go('ordt')");p.wait_for_timeout(100)
     hd=p.evaluate("[...document.querySelectorAll('#ord_tot thead th')].map(x=>x.innerText.trim())")
-    ck('4) الإجمالي: الصنف | مطلوب | متوفر | ناقص',hd==['الصنف','مطلوب','متوفر','ناقص'],hd)
+    ck('4) الإجمالي: الصنف | مطلوب | متوفر | باقي (v77)',hd==['الصنف','مطلوب','متوفر','باقي'],hd)
     T={g['item']:g for g in p.evaluate("ordTot()")}
     ck('4) خيار: مطلوب 45 (40+5) ومتوفر 25 من سطر واحد وناقص 15',T['خيار']['q']==45 and T['خيار']['a']==25 and T['خيار']['na']==1 and T['خيار']['sh']==15,T['خيار'])
     ck('4) تحت كل صنف سطر صغير بالعملاء وكمياتهم',p.evaluate("[...document.querySelectorAll('#ord_tot tbody tr')].some(r=>/بقالة السلام/.test(r.innerText)&&/مطعم قديم/.test(r.innerText))"))
@@ -275,7 +275,8 @@ with sync_playwright() as pw:
     p.click("#m button.alt");p.wait_for_timeout(80)
     ck('4) الإلغاء لا يمسح شيئاً',p.evaluate("ordLive().length")==n)
     p.click('#od_clr');p.wait_for_timeout(80);p.click('#ok');p.wait_for_timeout(120)
-    ck('4) بعد التأكيد: كل الطلبات x=1 (حذف ناعم يتزامن) ولا شيء يُحذف فعلياً',p.evaluate("ordLive().length")==0 and p.evaluate("S.ord.filter(o=>o.x==1).length")==n+1 and p.evaluate("S.ord.length")==n+1)
+    # v77: «مسح الكل» = أرشفة (ar داخل rec و x يبقى 0) وتنتقل الشاشة إلى «طلباتك السابقة»؛ المحذوف سابقاً يبقى x=1
+    ck('4) بعد التأكيد: كل الطلبات مؤرشفة (ar، x=0) ولا شيء يُحذف فعلياً',p.evaluate("ordLive().length")==0 and p.evaluate("S.ord.filter(o=>o.ar&&!o.x).length")==n and p.evaluate("S.ord.filter(o=>o.x==1).length")==1 and p.evaluate("S.ord.length")==n+1)
     lg2=p.evaluate("LOGS.slice(%d).map(e=>e.k+':'+e.m)"%L0)
     ck('4) قيد واحد في السجل «مسح كل الطلبات · N»',lg2==[f'cancel:مسح كل الطلبات · {n}'],lg2)
     ck('4) القائمة فارغة بعد المسح ولا زر «مسح الكل»',not p.query_selector('#od_clr') or not vis(p,'#od_clr') or p.evaluate("ordLive().length")==0)
@@ -286,7 +287,7 @@ with sync_playwright() as pw:
         p.evaluate("S.ord.push({id:9200,shop:'محل <img src=x onerror=window.__x=1>',d:rToday(),st:'n',L:[{item:'طماطم<svg onload=window.__x=1>',q:10,a:4}],bt:1,x:0});S._rev=revNow();save()")
         p.evaluate(ROLE,[role,ex]);p.evaluate("go('ord')");p.wait_for_timeout(120)
         can=role in('owner','dallal','local') and not ex
-        ck(f'{nm}: «المتوفر» {"قابل للكتابة" if can else "للقراءة فقط"} و«مسح الكل» {"ظاهر" if can else "مخفي"}',(p.query_selector('#oa_9200_0') is not None)==can and (p.query_selector('#od_clr') is not None)==can and 'ناقص 6' in p.inner_text('#app'))
+        ck(f'{nm}: «المتوفر» {"قابل للكتابة" if can else "للقراءة فقط"} و«مسح الكل» {"ظاهر" if can else "مخفي"}',(p.query_selector('#oa_9200_0') is not None)==can and (p.query_selector('#od_clr') is not None)==can and 'باقي 6' in p.inner_text('#app'))
         if not can:
             p.evaluate("ordA(9200,0,{value:'9',classList:{add(){},remove(){}}});ordClr()");p.wait_for_timeout(80)
             ck(f'{nm}: ordA/ordClr مرفوضتان',p.evaluate("S.ord.find(o=>o.id==9200).L[0].a")==4 and p.evaluate("!S.ord.find(o=>o.id==9200).x") and not vis(p,'#ok'))
