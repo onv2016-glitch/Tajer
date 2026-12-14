@@ -35,6 +35,8 @@ def unb64(s):
     s+='='*(-len(s)%4); return json.loads(base64.urlsafe_b64decode(s))
 def session(uid,email):
     return {'access_token':b64({'sub':uid,'email':email,'exp':time.time()+3600}),'refresh_token':'r.'+uid+'.'+uuid.uuid4().hex,'expires_in':3600,'token_type':'bearer','user':{'id':uid,'email':email}}
+# v78: روابط استعادة كلمة المرور (في الذاكرة): token → {uid,email,redirect,exp,used}، وآخر رابط لكل إيميل (للاختبار فقط)
+RECS={};LASTREC={};RECT={}
 def filt(params):
     w=[]
     ops={'eq':'=','neq':'<>','gt':'>','gte':'>=','lt':'<','lte':'<='}
@@ -72,8 +74,19 @@ class H(BaseHTTPRequestHandler):
         except Exception: self._b=None
         try:
             u=urllib.parse.urlsplit(self.path); params=urllib.parse.parse_qsl(u.query,keep_blank_values=True)
+            # رابط الرسالة يُفتح من المتصفح مباشرة (بلا apikey) مثل Supabase
+            if u.path=='/auth/v1/verify' and m=='GET': return self.verify(dict(params))
             ak=self.headers.get('apikey')
             if ak not in(KEY,SVC): return self.out(401,{'message':'Invalid API key'})
+            if u.path=='/mock/last_recover':
+                em=(dict(params).get('email') or '').lower(); return self.out(200,{'link':LASTREC.get(em)})
+            if u.path=='/mock/expire_recover':
+                em=(dict(params).get('email') or '').lower()
+                if dict(params).get('reset'): RECT.pop(em,None)
+                else:
+                    for t,r in RECS.items():
+                        if r['email']==em: r['exp']=0
+                return self.out(200,{})
             self.svc=(ak==SVC)
             if u.path.startswith('/functions/v1/'): return self.fn(m,u.path[14:],raw)
             if u.path.startswith('/auth/v1/'): return self.auth(m,u.path[9:],dict(params))
@@ -98,9 +111,27 @@ class H(BaseHTTPRequestHandler):
     def setpw(self,uid,pw):
         run("insert into mock.pw(uid,pw) values (%s,%s) on conflict (uid) do update set pw=excluded.pw"%(q(uid),q(pw)),role=None)
         run("update auth.users set encrypted_password=%s where id=%s"%(q(pwhash(pw)),q(uid)),role=None)
+    def verify(self,qs):
+        t=qs.get('token') or '';r=RECS.get(t);back=qs.get('redirect_to') or (r and r['redirect']) or 'http://127.0.0.1:8099/index.html'
+        if qs.get('type')!='recovery' or not r or r['used'] or r['exp']<time.time():
+            loc=back+'#error=access_denied&error_code=otp_expired&error_description='+urllib.parse.quote('Email link is invalid or has expired')
+        else:
+            r['used']=True;ss=session(r['uid'],r['email'])
+            loc=back+'#access_token=%s&expires_at=%d&expires_in=3600&refresh_token=%s&token_type=bearer&type=recovery'%(ss['access_token'],int(time.time())+3600,ss['refresh_token'])
+        self.send_response(303);self.send_header('Location',loc);self.send_header('Content-Length','0');self.end_headers()
     def auth(self,m,p,qs):
         if p=='logout': return self.out(204)
         b=self.body() or {}
+        if p=='recover' and m=='POST':
+            # مثل Supabase: نفس الرد سواء الإيميل مسجّل أو لا، ومهلة 60 ث لكل إيميل (429)
+            em=(b.get('email') or '').strip().lower()
+            if em in RECT and time.time()-RECT[em]<60: return self.out(429,{'code':429,'error_code':'over_email_send_rate_limit','msg':'For security purposes, you can only request this after 60 seconds.'})
+            RECT[em]=time.time()
+            uid=run("select id from auth.users where lower(email)=%s"%q(em),role=None)
+            if uid:
+                t=uuid.uuid4().hex;RECS[t]={'uid':uid.split('\n')[0],'email':em,'redirect':qs.get('redirect_to') or '','exp':time.time()+3600,'used':False}
+                LASTREC[em]='http://127.0.0.1:%s/auth/v1/verify?token=%s&type=recovery&redirect_to=%s'%(PORT,t,urllib.parse.quote(qs.get('redirect_to') or '',safe=''))
+            return self.out(200,{})
         if p=='user':
             role,uid=self.who()
             if role!='authenticated': return self.out(401,{'code':401,'error_code':'bad_jwt','msg':'invalid JWT'})

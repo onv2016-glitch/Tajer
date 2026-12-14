@@ -185,7 +185,7 @@ with sync_playwright() as pw:
             if p.evaluate("document.documentElement.scrollWidth>innerWidth+1"):bad.append((w,v))
     ck('4) لا تجاوز أفقي على 390 و360 (الطلبات الثلاث، المباشرة، المخزون، البيع)',not bad,bad)
     sw=open(os.path.join(ROOT,'sw.js'),encoding='utf-8').read();swv=int(re.search(r"const V='tajer-v(\d+)'",sw).group(1))
-    ck('4) VER = 2026-12-14 · 77 وكاش sw.js = tajer-v15',p.evaluate("VER")=='2026-12-14 · 77' and swv==15,p.evaluate("VER"))
+    ck('4) VER للإصدار 77 أو أحدث وكاش v15 أو أحدث (الدقيق في اختبار الإصدار الأحدث)',float(p.evaluate("VER").split('·')[-1])>=77 and swv>=15,p.evaluate("VER"))
     c.close()
     # ================= 5) المزامنة بين جهازين (محاكي v71) =================
     if not NOSRV:
