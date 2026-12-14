@@ -28,7 +28,7 @@ def okm(p):
 def toast(p):return p.evaluate("(document.getElementById('t')||{}).textContent||''")
 def addl(p,item,q,b,off):
     p.evaluate("go('sti')");p.wait_for_timeout(120)
-    p.fill('#q',str(q));p.fill('#b',str(b));p.fill('#item',item);p.fill('#off',off);p.click('#sd_add');p.wait_for_timeout(200);okm(p);p.wait_for_timeout(100)
+    p.fill('#q',str(q));p.fill('#b',str(b));p.fill('#item',item);p.evaluate("v=>{const e=$('off');e.value=v;STOV=0;setX('off',v);const t=$('st_ofn');if(t)t.textContent=v}",off);p.click('#sd_add');p.wait_for_timeout(200);okm(p);p.wait_for_timeout(100)
 def edit(p,bid,q=None,b=None,r=None):
     p.evaluate(f"go('sti')");p.wait_for_timeout(100);p.evaluate(f"editS({bid})");p.wait_for_timeout(120)
     if q is not None:p.fill('#ed_q',str(q))
@@ -135,7 +135,7 @@ with sync_playwright() as pw:
     ck('8) «المخزون المتاح» يعرض الدفعة مرة واحدة',p.evaluate(f"document.querySelectorAll('#app [data-b=\"{B1['id']}\"]').length")==1)
     snap=p.evaluate("JSON.stringify([acc('off','مزرعة الخير','0','9').rem,acc('off','مكتب النور','0','9').rem,raData('0','9').net,raData('0','9').pos,S.stock.filter(b=>!b.x).length])")
     # ---------- 9) pp/pq: لا تُصدر فاتورة بيع قبل الاكتمال، والمسودة مسموحة ----------
-    p.evaluate("go('sti')");p.wait_for_timeout(80);p.fill('#q','10');p.fill('#b','');p.fill('#item','بصل');p.fill('#off','مكتب النور');p.click('#sd_add');p.wait_for_timeout(150)
+    p.evaluate("go('sti')");p.wait_for_timeout(80);p.fill('#q','10');p.fill('#b','');p.fill('#item','بصل');p.evaluate("v=>{const e=$('off');e.value=v;STOV=0;setX('off',v);const t=$('st_ofn');if(t)t.textContent=v}",'مكتب النور');p.click('#sd_add');p.wait_for_timeout(150)
     bp=p.evaluate("S.stock[S.stock.length-1]")
     ck('9) سطر «السعر لم يصل» = دفعة pp في المخزون',bp.get('pp')==1 and bp['item']=='بصل' and 'لم يصل' in p.inner_text('#sl_tbl'))
     p.evaluate("([bid])=>{go('sls');SV.open=1;SV.shop='بقالة السلام';SV.L=[{item:'بصل',q:2,bi:bid,s:9,r:null}];svPersist();render()}",[bp['id']]);p.wait_for_timeout(80)

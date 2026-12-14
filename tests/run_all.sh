@@ -101,6 +101,8 @@ run t77 python3 t77.py; grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t77.log 
 run t78 python3 t78.py; grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t78.log || FAIL=1
 # v79: بنود «إنشاء فاتورة بيع» (مخزون/سجل المخزون/مباشرة مع سجلها) + كلمة المرور الجديدة بحروف وأرقام إنجليزية — محاكيا v74 (54407) وv78 (54409)
 run t79 python3 t79.py; grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t79.log || FAIL=1
+# v80: نص الاشتراك، تحذير التوزيع الثابت، «تواصل معنا»، 6 أصناف + «كل الأصناف»، ترتيب الخانات، المورد المخفي، تذكير النسخة — بلا خادم
+run t80 python3 t80.py; grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t80.log || FAIL=1
 pkill -f "sbmock.py 5440"; pkill -f "fn_serve.ts"; pkill -f "http.server 8099"
 [ $FAIL = 0 ] && say "✅ كل الاختبارات الأساسية نجحت" || say "❌ فيه اختبار فشل — راجع /tmp/test_*.log"
 exit $FAIL

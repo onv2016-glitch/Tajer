@@ -66,7 +66,7 @@ with sync_playwright() as pw:
             p.screenshot(path=f'{SHOT}/t72_cfg_accountant.png')
         if role=='owner' and not ex:
             p.evaluate("go('h_set')");p.wait_for_timeout(100)
-            ck('المالك: الإعدادات مجمّعة بعناوين (الحساب، المنشأة، القوائم، للمدير فقط)',p.evaluate("[...document.querySelectorAll('.hgh')].map(x=>x.innerText).join('|')")=='الحساب|المنشأة|القوائم|للمدير فقط')
+            ck('المالك: الإعدادات مجمّعة بعناوين (الحساب، المنشأة، القوائم، للمدير فقط)',p.evaluate("[...document.querySelectorAll('.hgh')].map(x=>x.innerText).join('|')")=='الحساب|المنشأة|القوائم|للمدير فقط|الدعم')
             ks=p.evaluate("[...document.querySelectorAll('.hrow')].map(b=>b.dataset.k).join()")
             ck('المالك: كل سطور الإعدادات (مدير المنصة فقط يرى لوحة المنصة)',ks=='sus,sbk,sme,sui,set,sct,aud',ks)
             ck('المالك: لا شريط المحاسب',not vis(p,'#cfg_ro'))
@@ -91,10 +91,11 @@ with sync_playwright() as pw:
     for sec,exp in [('rep','rep,rall,rmv,rpn'),('vch','vs,vq,jrn,cus')]:
         p.evaluate(f"go('h_{sec}')");ks=p.evaluate("[...document.querySelectorAll('.hrow')].map(b=>b.dataset.k).join()")
         ck(f'قسم {sec}: شاشة بطاقات',ks==exp,ks)
-    p.evaluate("go('home')");ck('تحذير النسخة الاحتياطية: صغير في الرئيسية',vis(p,'#bkw') and p.evaluate("$('bkw').getBoundingClientRect().height")<48)
+    # v80: التحذير صار شريطاً خفيفاً بزرين («حفظ نسخة الآن» و«لاحقاً») — الفحوص التفصيلية في t80
+    p.evaluate("go('home')");ck('تحذير النسخة الاحتياطية: شريط خفيف في الرئيسية',vis(p,'#bkw') and p.evaluate("$('bkw').getBoundingClientRect().height")<110)
     cnt={t:p.evaluate(f"go('{t}'),document.querySelectorAll('#bkw,.bkw').length") for t in['sti','inv','sls','stk','h_stk','sdy']}
     ck('تحذير النسخة لا يتكرر فوق الشاشات',not any(cnt.values()),cnt)
-    p.evaluate("go('home')");p.click('#bkw');p.wait_for_timeout(150);ck('التحذير يفتح النسخ الاحتياطي',p.evaluate("tab")=='sbk')
+    p.evaluate("go('home')");p.click('#bkw_later');p.wait_for_timeout(150);ck('«لاحقاً» يخفي التحذير',not vis(p,'#bkw'));p.evaluate("localStorage.removeItem('tj_bk_snz')")
     # ================= (ب) الطلبات =================
     p.evaluate("OD.ed=null;go('ord')");p.wait_for_timeout(150);p.click('#od_new');p.wait_for_timeout(150)
     ck('(ب) نموذج الطلب: الصنف والعدد فقط (بلا وحدة ولا سعر)',p.evaluate("!document.querySelector('[id^=of_u],[id^=of_p]')") and 'الوحدة' not in p.inner_text('#of') and 'السعر' not in p.inner_text('#of'))
@@ -196,7 +197,7 @@ with sync_playwright() as pw:
     ck('(ج) المخزون: نفس أعمدة الجدول',hd==['#','الصنف','العدد','سعر الوحدة','الإجمالي','إجراءات'],hd)
     rows=p.evaluate("[...document.querySelectorAll('#sl_tbl tbody tr:not(.grp)')].map(r=>[...r.cells].map(c=>c.innerText.trim()))")
     ck('(ج) المخزون: السعر غير الواصل «لم يصل» والإجمالي «—»','لم يصل' in rows[1][3] and rows[1][4]=='—' and rows[0][4]=='1,000',rows)
-    p.click("#sl_tbl tbody tr:not(.grp) .ie");p.wait_for_timeout(150);p.fill('#ed_q','120');p.evaluate("document.querySelector('#m button:not(.alt)').click()");p.wait_for_timeout(150);cfy(p)
+    p.click("#sl_tbl tbody tr:not(.grp) .ie");p.wait_for_timeout(150);p.fill('#ed_q','120');p.evaluate("$('ed_ok').click()");p.wait_for_timeout(150);cfy(p)
     B0=p.evaluate("S.sd.ids[0]")
     ck('(ج) المخزون: القلم يعدّل العدد (v74: الدفعة نفسها في المخزون)',p.evaluate("id=>S.stock.find(b=>b.id==id).q",B0)==120)
     # v74: السطر صار دفعة محفوظة فوراً، فلا علامة «لم تُحفظ بعد» بل «في المخزون ✓» (تغيّر السلوك بطلب المالك)
