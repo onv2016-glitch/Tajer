@@ -159,6 +159,15 @@ input,textarea,select,[contenteditable="true"],#us_ok,#pl_codes,.sel{-webkit-use
 <body>
 <div id="top"><header id="hd"></header><nav id="nav"></nav></div><div id="sw"><main id="app"></main></div><div id="t"></div><div id="m"></div><div id="cf"></div><div id="sg"></div>
 <script>
+/* v78: رابط استعادة كلمة المرور من Supabase يرجع إلى التطبيق بـ #access_token=…&type=recovery (أو #error=…).
+   تُقرأ المفاتيح هنا قبل أي شيء آخر وتُمسح من شريط العنوان فوراً، وتبقى في الذاكرة فقط (RCV) — لا تُحفظ ولا تُسجَّل. */
+let RCV=null;function rcvRead(){try{const h=String(location.hash||'');if(!/(^#|&)(type=recovery|error=|error_code=)/.test(h))return 0;const P=new URLSearchParams(h.slice(1));
+ if(P.get('type')=='recovery'&&P.get('access_token'))RCV={access:P.get('access_token'),exp:Date.now()+(+P.get('expires_in')||3600)*1000};
+ else RCV={err:P.get('error_code')||P.get('error')||'invalid'};
+ history.replaceState(null,'',location.pathname+location.search);return 1}catch(e){return 0}}
+rcvRead();
+// التطبيق مفتوح أصلاً في نفس التبويب: الرابط يغيّر # فقط بلا إعادة تحميل
+addEventListener('hashchange',()=>{if(rcvRead()&&typeof auReset=='function')auReset()});
 let DV=0,FIC=null,FIV=-1;
 const K='hisbat_v1',$=id=>document.getElementById(id);
 var SY={on:false,quiet:0};
@@ -302,7 +311,7 @@ function vCfg(){const ok=k=>syCan(k)&&(!['sus','ssub','plt','aud'].includes(k)||
  if(SY.on&&SY.role=='owner'&&SY.v70!==undefined&&!SY.mem)setTimeout(cfgMem,0);
  return(SY.on&&SY.role=='accountant'?'<div class="ybar" id="cfg_ro">تقدر تشوف الإعدادات، تغييرها للمالك</div>':'')+G.map(([h,L])=>{L=L.filter(([k])=>ok(k));return L.length?`<div class="hgh">${h}</div><div class="hub c-k">${L.map(([k,t])=>hRow(k,t)).join('')}</div>`:''}).join('')}
 async function cfgMem(){try{const L=await sbq('/rest/v1/rpc/list_members',{m:'POST',b:{o:SY.org}});if(Array.isArray(L)){SY.mem=L;const e=$('hs_sus');if(e)e.textContent=hsum('sus')}}catch(e){}}
-let LSUB={},PV=[];const VER='2026-12-14 · 77';
+let LSUB={},PV=[];const VER='2026-12-14 · 78';
 const CPR='<div class="cpr"><div>التاجر الحر • تطوير <a href="https://wa.me/966508436562" target="_blank" rel="noopener">عين للبرمجيات</a></div><div>© 2026 عين للبرمجيات — جميع الحقوق محفوظة</div></div>';
 let NVS=[],PBK=0,LEAVING=0;
 function go(t,nopush){if(!syCan(t)){toast('غير متاح لحسابك');return}/* v73: «البنك» نفس الشاشة المدمجة، والحركات على البنك */if(t=='bnk'){BXK='bank';t='box'}const t0=tab,sm=t0!=t&&SEC_OF[t0]&&SEC_OF[t0]==SEC_OF[t]&&!secHub(SEC_OF[t]);if(t!=tab&&!nopush&&!PBK&&!sm){NVS.push(tab);if(NVS.length>30)NVS.shift()}if(t!=tab){po=0;QS='';vp='';DQ='';DP='all';DYD=''}tab=t;sel=null;if(t=='rpn'&&pt!='month'){pt='month';po=0}if(t!='inv')LI=null;if(t!='sti')LS=null;const c=SEC_OF[t];if(c)LSUB[c]=t;render();try{if(!nopush){if(sm)history.replaceState({t},'');else history.pushState({t},'')}window.scrollTo(0,0)}catch(e){}}
@@ -1622,6 +1631,8 @@ function ordInv(id){const o=(S.ord||[]).find(z=>z.id==id);if(!o||!ordCan()||!syC
  if(SV.L.length||SV.dr)ask('عندك فاتورة بيع قيد الإعداد. استبدالها بأصناف هذا الطلب؟',run);else run()}
 
 /* ===== الحساب والمزامنة مع Supabase (تسجيل دخول + أدوار + قاعدة بيانات) ===== */
+// v78: رابط العودة من رسالة «نسيت كلمة المرور» — مكان واحد للضبط. فارغ = رابط التطبيق الحالي (يجب إضافته في Supabase → Auth → URL Configuration)
+const AU_BACK='';const auBack=()=>AU_BACK||(location.origin+location.pathname);
 const SBC={url:window.__SBURL||'https://obvicsodrphqkvmqamgs.supabase.co',key:'sb_publishable_VvQQXVnEvpzF3fIr8IuTNw_8bazDvrE'};
 const SKEY='tj_sess',MKEY='tj_me',BKEY='tj_base',RN={owner:'المالك',dallal:'الموظف',accountant:'المحاسب'};
 const cj=o=>o===null||typeof o!='object'?JSON.stringify(o):Array.isArray(o)?'['+o.map(cj).join(',')+']':'{'+Object.keys(o).filter(k=>o[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+cj(o[k])).join(',')+'}';
@@ -1688,10 +1699,10 @@ async function sbRefresh(force){if(!SS)return;if(!force&&SS.exp-Date.now()>60000
   const j=await r.json();if(!r.ok||!j.access_token)throw{st:r.status};sessSet(j)}catch(e){if(e&&e.st>=400&&e.st<500){SS=null;try{localStorage.removeItem(SKEY)}catch(_){}throw{st:401,msg:'انتهت الجلسة، سجّل دخولك من جديد',auth:1}}throw{offline:true,msg:'لا يوجد اتصال'}}finally{RFP=null}})();return RFP}
 function sessSet(j){SS={access:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,uid:(j.user&&j.user.id)||(SS&&SS.uid),email:(j.user&&j.user.email)||(SS&&SS.email)};try{localStorage.setItem(SKEY,JSON.stringify(SS))}catch(e){}}
 async function sbq(path,o){o=o||{};const h=Object.assign({apikey:SBC.key,'Content-Type':'application/json'},o.h||{});
- if(!o.anon&&SS){await sbRefresh();h.Authorization='Bearer '+SS.access}
+ if(o.tok)h.Authorization='Bearer '+o.tok;else if(!o.anon&&SS){await sbRefresh();h.Authorization='Bearer '+SS.access}
  let r;try{r=await fetch(SBC.url+path,{method:o.m||'GET',headers:h,body:o.b===undefined?undefined:JSON.stringify(o.b)})}catch(e){throw{offline:true,msg:'لا يوجد اتصال بالإنترنت'}}
  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){j=t}
- if(!r.ok){if(r.status==401&&!o.anon&&!o.retry&&SS){try{await sbRefresh(true)}catch(e){throw e}return sbq(path,Object.assign({},o,{retry:1}))}
+ if(!r.ok){if(r.status==401&&!o.anon&&!o.tok&&!o.retry&&SS){try{await sbRefresh(true)}catch(e){throw e}return sbq(path,Object.assign({},o,{retry:1}))}
   const er={st:r.status,j,msg:(j&&(j.error_description||j.msg||j.message||j.error))||('خطأ '+r.status),code:j&&(j.error_code||j.code)};if(er.code=='TJEXP')er.exp=1;if(er.code=='TJPWD'){er.exp=1;er.pwd=1}throw er}
  if(SY.off){SY.off=0;try{syBar()}catch(e){}}
  return j}
@@ -1721,6 +1732,7 @@ function auLogin(mode,msg){mode=mode||'in';const su=mode=='up';
  <label>كلمة المرور${su?' (6 أحرف على الأقل)':''}</label>${pwIn('au_p',`autocomplete="${su?'new-password':'current-password'}" dir="ltr" style="text-align:left" onkeydown="if(event.key=='Enter')auGo('${mode}')"`)}
  <div id="aue" class="neg" style="display:none;margin:8px 0;font-size:14px"></div>
  <button style="width:100%;margin-top:10px" id="au_b" onclick="auGo('${mode}')">${su?'إنشاء الحساب':'دخول'}</button>
+ ${su?'':`<button type="button" class="lnk" id="au_fg" style="display:block;margin:10px auto 0" onclick="auForgot()">نسيت كلمة المرور؟</button>`}
  ${su?'<small class="mut" style="display:block;margin-top:8px;line-height:1.7">إذا كنت موظفاً أو محاسباً: اطلب من المالك إضافتك من «المستخدمون»، وسيعطيك كلمة مرور مؤقتة تدخل بها.</small>':''}</div>`)}
 async function auGo(mode){const em=($('au_e').value||'').trim(),pw=$('au_p').value||'';if(!em||!pw)return auErr('اكتب الإيميل وكلمة المرور');
  const b=$('au_b');b.disabled=true;b.textContent='...';auErr('');
@@ -1735,7 +1747,7 @@ function auNoOrg(){auShow(`${auBrand}<div class="card" style="text-align:right">
  <hr style="border:0;border-top:1px solid var(--bd);margin:14px 0"><b>أنا المالك وأريد إنشاء منشأتي</b>
  <label>اسم المنشأة</label><input id="og_n" placeholder="مثال: مؤسسة النور للخضار"><label>اسمك</label><input id="og_w" placeholder="مثال: غيث">
  <label>كود الاشتراك</label><input id="og_c" dir="ltr" style="text-align:left" placeholder="TJ-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
- <small class="mut" style="display:block;line-height:1.7;margin-top:4px">للحصول على كود (تجريبي 7 أيام، أو 3 شهور، أو سنة) تواصل مع <a href="https://wa.me/966508436562" target="_blank" rel="noopener">عين للبرمجيات</a>.</small>
+ <small class="mut" style="display:block;line-height:1.7;margin-top:4px">للحصول على كود (تجريبي 7 أيام، أو 3 شهور، أو 6 شهور، أو سنة) تواصل مع <a href="https://wa.me/966508436562" target="_blank" rel="noopener">عين للبرمجيات</a>.</small>
  <div id="aue" class="neg" style="display:none;margin:8px 0;font-size:14px"></div>
  <button style="width:100%" id="og_b" onclick="auMkOrg()">إنشاء المنشأة</button>
  <button class="alt" style="width:100%;margin-top:8px" onclick="syOut(1)">تسجيل الخروج</button></div>`)}
@@ -1827,6 +1839,50 @@ async function auPwGo(forced){const a=$('pw_1').value,b2=$('pw_2').value;auErr('
   toast('تم تغيير كلمة المرور ✓');SY.pwf=0;
   if(forced){auShow(auBrand+'<div class="card" style="text-align:center">جاري التحميل...</div>');await syAfterLogin()}else $('m').style.display='none'}
  catch(e){b.disabled=false;if(e&&e.auth)return auLogin('in',e.msg);auErr(syErr(e))}}
+/* ---------- v78: نسيت كلمة المرور ----------
+   الطلب: POST /auth/v1/recover برابط العودة auBack(). الرد للمستخدم محايد دائماً (لا يكشف هل الإيميل مسجّل)، ومهلة 60 ثانية بين الطلبات.
+   العودة: RCV (من أول السكربت) ⇒ auReset: كلمة جديدة بنفس شروط كلمة المرور، تُرسل بمفتاح الرابط فقط (o.tok) ولا تمس جلسة الجهاز SS
+   ولا بيانات الجهاز S (العمليات غير المرفوعة تبقى). بعدها pw_changed (يلغي «الكلمة المؤقتة» إن وُجدت) وتسجيل خروج مفتاح الرابط محلياً. */
+const RCWAIT=60000,RCK='tj_rcv_t';
+const rcLeft=()=>{try{return Math.max(0,RCWAIT-(Date.now()-(+localStorage.getItem(RCK)||0)))}catch(e){return 0}};
+function auForgot(msg){auShow(`${auBrand}<div class="card" style="text-align:right" id="au_rc"><b>استعادة كلمة المرور</b>
+ <p class="mut" style="line-height:1.8;margin:6px 0">اكتب إيميلك وسنرسل لك رابطاً لتعيين كلمة مرور جديدة. افتح الرابط على هذا الجهاز.</p>
+ ${msg?`<div class="warn" style="margin:6px 0" id="au_rcm">${esc(msg)}</div>`:''}
+ <label>الإيميل</label><input id="rc_e" type="email" inputmode="email" autocomplete="username" dir="ltr" style="text-align:left" value="${esc(localStorage.getItem('tj_em')||'')}" onkeydown="if(event.key=='Enter')auForgotGo()">
+ <div id="aue" class="neg" style="display:none;margin:8px 0;font-size:14px"></div>
+ <button style="width:100%;margin-top:10px" id="rc_b" onclick="auForgotGo()">إرسال رابط الاستعادة</button>
+ <button class="alt" style="width:100%;margin-top:8px" onclick="auLogin('in')">رجوع للدخول</button></div>`)}
+const RCOK='إن كان الإيميل مسجلاً فسيصلك رابط لتعيين كلمة مرور جديدة خلال دقائق. تحقق من البريد غير المرغوب أيضاً.';
+async function auForgotGo(){const em=($('rc_e').value||'').trim().toLowerCase();auErr('');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return auErr('الإيميل غير صحيح');
+ const w=rcLeft();if(w>0)return auErr('انتظر '+Math.ceil(w/1000)+' ثانية قبل طلب رابط جديد');
+ const b=$('rc_b');b.disabled=true;b.textContent='...';
+ try{await sbq('/auth/v1/recover?redirect_to='+encodeURIComponent(auBack()),{m:'POST',anon:1,b:{email:em}})}
+ catch(e){if(e&&e.offline){b.disabled=false;b.textContent='إرسال رابط الاستعادة';return auErr('لا يوجد اتصال بالإنترنت')}/* أي رد آخر (غير موجود/محاولات كثيرة) يبقى محايداً */}
+ try{localStorage.setItem(RCK,String(Date.now()));localStorage.setItem('tj_em',em)}catch(e){}
+ auForgot(RCOK)}
+function auReset(){if(!RCV)return SS?syBoot():auLogin('in');
+ if(RCV.err||RCV.exp<Date.now()){RCV=null;return auShow(`${auBrand}<div class="card" style="text-align:right" id="au_rx"><b class="neg">رابط الاستعادة منتهٍ أو غير صالح</b>
+  <p class="mut" style="line-height:1.8">الرابط يُستخدم مرة واحدة ولمدة محدودة. اطلب رابطاً جديداً وافتحه مباشرة.</p>
+  <button style="width:100%" id="rx_new" onclick="auForgot()">طلب رابط جديد</button><button class="alt" style="width:100%;margin-top:8px" onclick="SS?syBoot():auLogin('in')">رجوع</button></div>`)}
+ auShow(`${auBrand}<div class="card" style="text-align:right" id="au_rs"><b>كلمة مرور جديدة</b>
+ <label>كلمة المرور الجديدة (8 أحرف على الأقل، فيها أرقام وحروف)</label>${pwIn('rs_1','autocomplete="new-password" dir="ltr" style="text-align:left"')}
+ <label>أعد كتابتها</label>${pwIn('rs_2',`autocomplete="new-password" dir="ltr" style="text-align:left" onkeydown="if(event.key=='Enter')auResetGo()"`)}
+ <div id="aue" class="neg" style="display:none;margin:8px 0;font-size:14px"></div>
+ <button style="width:100%;margin-top:10px" id="rs_b" onclick="auResetGo()">حفظ كلمة المرور الجديدة</button>
+ <button class="alt" style="width:100%;margin-top:8px" onclick="RCV=null;SS?syBoot():auLogin('in')">إلغاء</button></div>`)}
+async function auResetGo(){const a=$('rs_1').value,c=$('rs_2').value;auErr('');if(!RCV||!RCV.access)return auReset();
+ if(pwBad(a))return auErr('كلمة المرور: 8 أحرف على الأقل وفيها أرقام وحروف');if(a!==c)return auErr('كلمتا المرور غير متطابقتين');
+ const b=$('rs_b');b.disabled=true;const tok=RCV.access;let u=null;
+ try{u=await sbq('/auth/v1/user',{m:'PUT',tok,b:{password:a}})}
+ catch(e){b.disabled=false;if(e&&e.offline)return auErr('لا يوجد اتصال بالإنترنت — بياناتك على الجهاز كما هي، أعد المحاولة عند الاتصال');
+  if(e&&(e.st==401||e.st==403||/jwt|expired|session/i.test(String(e.code||e.msg||'')))){RCV={err:'expired'};return auReset()}return auErr(syErr(e))}
+ try{await sbq('/rest/v1/rpc/pw_changed',{m:'POST',tok,b:{}})}catch(e){}
+ try{await fetch(SBC.url+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:SBC.key,Authorization:'Bearer '+tok}})}catch(e){}
+ RCV=null;const em=u&&u.email;if(em)try{localStorage.setItem('tj_em',em)}catch(e){}
+ // جلسة الجهاز (إن وُجدت) لا تُمس: نكمل بها كما هي، وإلا نعود للدخول بالكلمة الجديدة
+ if(SS){toast('تم تغيير كلمة المرور ✓');if(u&&SS.uid==u.id)SY.pwf=0;return syBoot()}
+ auLogin('in','تم تغيير كلمة المرور. سجّل دخولك بالكلمة الجديدة.')}
 function syOfflineStart(m){SY.org=m.org;SY.role=m.role;SY.name=m.name;SY.uid=m.uid;SY.email=m.email;SY.off=1;SY.nr=poolGet().v68===0?1:0;subLoad();syLoadBase();syRole();SY.on=true;auHide();syTimer();go('home',1);setTimeout(syMark,400);toast('تعمل بدون اتصال، ستُرفع عملياتك عند عودة الإنترنت')}
 
 /* ---------- نسخة الخادم ---------- */
@@ -2021,7 +2077,7 @@ async function syAudLoad(more){const e=$('aud_l');if(!e)return;
  قراءة وتصدير فقط، ولا نرسل شيئاً، ولا نرجع أي سجل محلي (العمليات غير المرفوعة تبقى على الجهاز وتُرفع بعد التجديد).
  خادم بدون تحديث v69 (my_sub غير موجودة): كأن الاشتراك ساري دائماً. */
 const SUBK='tj_sub',SUBX='انتهى الاشتراك: البرنامج للعرض والتصدير فقط حتى التجديد';
-const SKN={lifetime:'دائم',trial:'تجريبي 7 أيام',m3:'3 شهور',y1:'سنة',custom:'مخصص'};
+const SKN={lifetime:'دائم',trial:'تجريبي 7 أيام',m3:'3 شهور',m6:'6 شهور',y1:'سنة',custom:'مخصص'};
 const subDate=t=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t))}catch(e){return String(t||'').slice(0,10)}};
 const subDays=()=>{const s=SY.sub;if(!s||!s.ends)return null;return Math.max(0,Math.ceil((Date.parse(s.ends)-(Date.now()+(SY.subSk||0)))/864e5))};
 function subCalc(){const s=SY.sub;SY.exp=s&&(s.active===false||(s.ends&&Date.parse(s.ends)<=Date.now()+(SY.subSk||0)))?1:0}
@@ -2060,7 +2116,7 @@ async function syRedeem(){const c=(($('sb_c')||{}).value||'').trim(),b=$('sb_b')
 let PLT={orgs:[],codes:[],last:[]};
 function vPlt(){if(!SY.on||!SY.pa)return'<h1>لوحة المنصة</h1><div class="card">لمدير المنصة فقط</div>';setTimeout(pltLoad,0);
  return`<h1>لوحة المنصة</h1><div class="card"><b>توليد أكواد اشتراك</b>
- <label>النوع</label><select id="pl_k"><option value="trial">تجريبي 7 أيام (للتسجيل الجديد فقط)</option><option value="m3">3 شهور</option><option value="y1">سنة</option></select>
+ <label>النوع</label><select id="pl_k"><option value="trial">تجريبي 7 أيام (للتسجيل الجديد فقط)</option><option value="m3">3 شهور</option><option value="m6">6 شهور</option><option value="y1">سنة</option></select>
  <label>العدد (1 – 50)</label><input id="pl_n" type="number" inputmode="numeric" min="1" max="50" value="1">
  <label>ملاحظة (اختياري، مثل اسم العميل)</label><input id="pl_t" maxlength="120">
  <div id="pl_x" class="neg" style="display:none;margin:6px 0"></div><button id="pl_b" style="width:100%;margin-top:8px" onclick="pltMake()">توليد</button><div id="pl_o"></div></div>
@@ -2130,7 +2186,7 @@ function syInvCancel(i){const v=(SY.invs||[])[i];if(!v)return;ask('هل تريد
 async function syRoleSet(i,r){const m=(SY.mem||[])[i];if(!m)return;try{if(SY.v70)await sbq('/rest/v1/rpc/set_member_role',{m:'POST',b:{o:SY.org,u:m.user_id,r}});else await sbq('/rest/v1/rpc/add_member',{m:'POST',b:{o:SY.org,em:m.email,r,who:m.display_name||null}});toast('تم تغيير الدور ✓')}catch(e){toast(syErr(e))}syUsersLoad()}
 function syDelUser(i){const m=(SY.mem||[])[i];if(!m)return;ask('هل تريد تأكيد إزالة «'+esc(m.display_name||m.email)+'» من المنشأة؟',async()=>{try{await sbq('/rest/v1/rpc/remove_member',{m:'POST',b:{o:SY.org,u:m.user_id}});toast('تمت الإزالة ✓')}catch(e){toast(syErr(e))}syUsersLoad()})}
 save();render();
-if(SS)syBoot();else auLogin('in');
+if(RCV)auReset();else if(SS)syBoot();else auLogin('in');
 if(!HAD)IDB.get().then(t=>{try{const o=t&&JSON.parse(t);if(o&&o.items&&o.sales&&o.sales.length){S=o;S._rev=revNow();norm();lgMigrate(1);save();render();toast('تم استرجاع بياناتك المحفوظة ✓')}}catch(e){}}).finally(()=>{RDY=true;save()});
 /* ===== مزامنة النوافذ: أي نافذة أخرى تكتب بيانات أحدث نتبنّاها فوراً ===== */
 function syncWin(){if(!RDY||revNow()<=(S._rev||0))return;if(!adoptStore())return;const a=document.activeElement,busy=($('m')&&$('m').style.display=='flex')||($('cf')&&$('cf').style.display=='flex')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));if(busy)toast('تحدّثت البيانات من نافذة أخرى');else{try{render()}catch(e){}}}
