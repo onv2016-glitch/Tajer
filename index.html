@@ -2169,20 +2169,32 @@ const AUDA={add:'إضافة',edit:'تعديل',cancel:'إلغاء',fixno:'تثب
 let AUD={rows:[],ppl:{}};
 function vAudit(){if(!SY.on||!['owner','accountant'].includes(SY.role))return'<h1>سجل التدقيق</h1><div class="card">للمالك والمحاسب فقط</div>';setTimeout(()=>syAudLoad(0),0);
  return`<h1>سجل التدقيق</h1><div class="card" id="aud_l">جاري التحميل...</div><button class="alt" id="aud_m" style="width:100%;display:none" onclick="syAudLoad(1)">عرض المزيد</button>`}
-function audWhat(t,ref){const id=String(ref),fd=a=>(a||[]).find(r=>String(r.id)==id);
- if(t=='sales'){const r=fd(S.sales);return r?'فاتورة '+ni(r.inv)+' · '+r.shop+' · '+r.item+' '+f(r.q)+' × '+fp(r.s):''}
- if(t=='vouchers'){const v=fd(S.vch);return v?vno(v)+' · '+v.w+' · '+f(v.a)+' ر.س':''}
- if(t=='stock'){const b=fd(S.stock);return b?bno(b)+' · م-'+ni(b.pi)+' · '+b.item+' · '+b.off:''}
- if(t=='journals'){const j=fd(S.jr);return j?jno(j)+' · '+j.note:''}
- if(t=='expenses'){const e=fd(S.exp);return e?(e.t||'')+' · '+f(e.a)+' ر.س':''}
- if(t=='damages'){const d=fd(S.dmg);return d?f(d.q)+(d.n?' · '+d.n:''):''}
- if(t=='orders'){const o=fd(S.ord);return o?o.shop+' · تسليم '+o.d+' · '+(o.L||[]).length+' صنف':''}
+/* v82: تفاصيل السطر لا تطبع undefined/null/NaN أبداً — أي حقل ناقص يُحذف من السطر */
+const audJ=(...a)=>a.filter(x=>x!=null&&x!==''&&!/^(undefined|null|NaN)$/.test(String(x).trim())&&!/(undefined|NaN)/.test(String(x))).join(' · ');
+const audN=v=>v==null||v===''||isNaN(+v)?'':f(+v),audP=v=>v==null||v===''||isNaN(+v)?'':fp(+v),audS=v=>v==null?'':String(v);
+function audWhat(t,ref){const id=String(ref),fd=a=>(a||[]).find(r=>String(r.id)==id),ok=v=>v!=null&&v!==''&&!isNaN(+v);
+ try{
+ if(t=='sales'){const r=fd(S.sales);return r?audJ(ok(r.inv)?'فاتورة '+ni(r.inv):'',audS(r.shop),audJ(audS(r.item),ok(r.q)&&ok(r.s)?audN(r.q)+' × '+audP(r.s):audN(r.q)).replace(' · ',' ')):''}
+ if(t=='vouchers'){const v=fd(S.vch);return v?audJ(ok(v.no)?vno(v):'',audS(v.w),ok(v.a)?audN(v.a)+' ر.س':''):''}
+ if(t=='stock'){const b=fd(S.stock);return b?audJ(ok(b.no)?bno(b):'',ok(b.pi)?'م-'+ni(b.pi):'',audS(b.item),audS(b.off)):''}
+ if(t=='journals'){const j=fd(S.jr);return j?audJ(ok(j.no)?jno(j):'',audS(j.note)):''}
+ if(t=='expenses'){const e=fd(S.exp);return e?audJ(audS(e.t),ok(e.a)?audN(e.a)+' ر.س':''):''}
+ if(t=='damages'){const d=fd(S.dmg);return d?audJ(audN(d.q),audS(d.n)):''}
+ if(t=='orders'){const o=fd(S.ord);if(!o)return'';
+  if(o.k=='tot')return audJ('إجمالي صنف',audS(o.item),audN(o.at));/* سجل «المتوفر الإجمالي» (v77): بلا عميل ولا أسطر */
+  return audJ(audS(o.shop),o.d?'تسليم '+o.d:'',Array.isArray(o.L)?o.L.length+' صنف':'')}
  if(t=='numbers')return({i:'فواتير البيع',q:'سندات القبض',s:'سندات الصرف',j:'القيود',d:'دفعات المخزون',p:'فواتير المشتريات'})[ref]||'';
+ }catch(e){}
  return''}
+/* v82: إيميل المالك لا يظهر للمحاسب في سجل التدقيق (إخفاء واجهة فقط — الخادم ما زال يرسل الملاحظة كاملة) */
+const AUDEM=/[^\s·@<>()]+@[^\s·@<>()]+\.[^\s·<>()]+/g;
+function audNote(r){let n=r&&r.note!=null?String(r.note):'';if(!n||/^(undefined|null|NaN)$/.test(n.trim()))return'';
+ if(SY.role=='accountant'&&r.tbl=='members'){const p=AUD.ppl[r.ref],own=(p&&p.role=='owner')||n.split(' · ').some(x=>/(^|\s|←\s?)مالك($|\s|←)/.test(x.trim()));if(own)n=n.replace(AUDEM,'المالك')}
+ return n}
 function audRow(r){const p=AUD.ppl[r.user_id],who=p?(p.display_name||'—')+' ('+(RN[p.role]||'')+')':r.action=='sub'?'إدارة المنصة':'مستخدم محذوف',
  at=(()=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(r.at)).replace(',','')}catch(e){return r.at}})(),
  w=audWhat(r.tbl,r.ref),cl=r.action=='cancel'?'neg':r.action=='add'?'pos':'';
- return`<div class="li" style="align-items:flex-start"><div><b class="${cl}">${esc(r.tbl=='orders'&&r.action=='cancel'?'حذف':AUDA[r.action]||r.action)}</b> · ${esc(AUDT[r.tbl]||r.tbl||'')}${w?`<small style="display:block">${esc(w)}</small>`:''}${r.note?`<small style="display:block">${esc(r.note)}</small>`:''}<small class="mut" style="display:block">👤 ${esc(who)}</small></div><small class="mut" dir="ltr" style="white-space:nowrap">${esc(at)}</small></div>`}
+ return`<div class="li" style="align-items:flex-start"><div><b class="${cl}">${esc(r.tbl=='orders'&&r.action=='cancel'?'حذف':AUDA[r.action]||r.action)}</b> · ${esc(AUDT[r.tbl]||r.tbl||'')}${w?`<small style="display:block">${esc(w)}</small>`:''}${audNote(r)?`<small style="display:block">${esc(audNote(r))}</small>`:''}<small class="mut" style="display:block">👤 ${esc(who)}</small></div><small class="mut" dir="ltr" style="white-space:nowrap">${esc(at)}</small></div>`}
 async function syAudLoad(more){const e=$('aud_l');if(!e)return;
  try{if(!more){AUD.rows=[];const L=await sbq('/rest/v1/rpc/audit_people',{m:'POST',b:{o:SY.org}});AUD.ppl={};(L||[]).forEach(m=>AUD.ppl[m.user_id]=m)}
   const last=AUD.rows.length?AUD.rows[AUD.rows.length-1].id:null;
