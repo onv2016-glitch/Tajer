@@ -159,6 +159,19 @@ button.lnk{background:none;border:0;box-shadow:none;padding:4px 0;margin:0;width
 /* v73: منع تحديد النص بالضغط الطويل في كل التطبيق، مع بقاء الكتابة والنسخ واللصق في الحقول */
 html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,select,[contenteditable="true"],#us_ok,#pl_codes,.sel{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+/* ===== v81: مقياس موحّد لكل الشاشات — خانات الإدخال الرئيسية أكبر، والثانوي أصغر، وأهداف اللمس ≥ 44 ===== */
+:root{--in-h:52px;--in-fs:17px;--sm-h:40px;--sm-fs:14px;--chip-h:44px;--chip-fs:13.5px;--hint-fs:12.5px;--tap:44px;--plus:56px}
+input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=time]):not([type=search]),select{min-height:var(--in-h);font-size:var(--in-fs)}
+.gt input,.gt select{min-height:var(--in-h);font-size:var(--in-fs)}
+input[type=date],input[type=time]{min-height:var(--sm-h);padding:6px 8px;font-size:var(--sm-fs)}
+.dtr{gap:8px;grid-template-columns:1.5fr 1fr}.dtr>div{display:flex;align-items:center;gap:6px;min-width:0}.dtr label{margin:0;white-space:nowrap;font-size:12px}.dtr input{flex:1;min-width:0}
+.gt .pl{width:var(--plus)!important;height:var(--plus)!important;font-size:28px}.gt col:first-child{width:60px!important}#st_ent col:not(:first-child),#dr_ent col:not(:first-child){width:auto!important}.gt th{font-size:12px}
+.chip{min-height:var(--chip-h);font-size:var(--chip-fs);padding:5px 12px}
+.icard{min-height:var(--tap);padding:4px}.icard b{font-size:15px}.icard small{font-size:11.5px}
+.qk-l{font-size:12px;margin-top:6px}label{font-size:12.5px}h2{font-size:15px}
+.card>small.mut,small.mut{font-size:var(--hint-fs)}
+button.lnk,button.x,button.sm,.xi .ia button{min-height:var(--tap)}.xi .ia button{min-width:var(--tap)}
+.hrow{min-height:56px}
 </style>
 </head>
 <body>
@@ -556,7 +569,7 @@ function vInvS(){const D=sdP(),td=rToday(),L=sdLines(),lk=L.length>0,NWB=STNW;ST
  const tot=rd(L.reduce((a,b)=>a+b.q*b.b,0)),G=[];L.forEach(b=>{let g=G.find(x=>x.pi==b.pi);if(!g)G.push(g={pi:b.pi,o:b.off,L:[]});g.L.push(b)});
  const pn=LS?`<div class="card" id="sd_done"><b>✅ أُنهيت الفاتورة: ${LS.bs.length} ${LS.bs.length>1?'دفعات':'دفعة'} في المخزون</b>${LS.bs.map(b=>`<div class="li"><div>${esc(b.item)} · <b>${bno(b)}</b><small>${f(b.q)} × ${MP(b.b)}</small></div><b>${M(b.q*b.b)}</b></div>`).join('')}<h2>فواتير الموردين (مشتريات)</h2>${LS.pis.map(x=>`<div class="li"><div>${esc(x.off)}<small>فاتورة م-${ni(x.pi)} · ${M(x.tot)}</small><button class="sm alt" style="margin-top:6px" onclick="payNow('s',LS.pis.find(y=>y.pi==${x.pi}).off,${x.tot},{pi:${x.pi}})">💸 دفعت الآن</button></div><span style="display:flex;gap:6px"><button class="sm" onclick="pdfStInv(${x.pi},true)">📤 واتساب</button><button class="sm alt" onclick="pdfStInv(${x.pi})">📄 PDF</button><button class="sm alt" onclick="ivEdit('stp',${x.pi},'')">✎ تعديل</button></span></div>`).join('')}<button class="alt" onclick="go('stk')">عرض المخزون ›</button></div>`:'';
  const lg0=D.lines.length?`<div class="warn" id="sd_leg"><b>أسطر من نسخة سابقة لم تُدخل للمخزون بعد (${D.lines.length})</b>${D.lines.map(r=>`<small style="display:block">${esc(r.item)} · ${r.pq&&!r.q?'العدد لم يصل':f(r.q)} × ${r.pp?'السعر لم يصل':fp(r.b)} · ${esc(r.off||'')}</small>`).join('')}<div class="row" style="margin-top:6px"><button onclick="sdLegacy()">إدخالها للمخزون الآن</button><button class="alt" onclick="sdLegDel()">حذفها</button></div></div>`:'';
- return pn+lg0+`<div class="card" style="padding:10px" id="sd_card">${lk?`<div class="sdh" id="sd_open_h">📦 <b>فاتورة مفتوحة</b> · ${G.map(g=>'م-'+ni(g.pi)+' '+esc(g.o)).join(' · ')}<small class="mut" style="display:block">الأسطر في المخزون من لحظة إضافتها ويمكن البيع منها. اضغط «إنهاء الفاتورة» عند الانتهاء.</small></div>`:''}<div class="row"><div><label>التاريخ</label><input type="date" id="sd_d" value="${D.d}" ${lk?'disabled title="التاريخ مقفل: الفاتورة فيها أسطر في المخزون"':''} onchange="S.sd.d=this.value;DCH.sd=1;save()"></div><div><label>الوقت (فارغ = الآن)</label><input type="time" value="${D.tm||''}" onchange="S.sd.tm=this.value;save()"></div></div>
+ return pn+lg0+`<div class="card" style="padding:10px" id="sd_card">${lk?`<div class="sdh" id="sd_open_h">📦 <b>فاتورة مفتوحة</b> · ${G.map(g=>'م-'+ni(g.pi)+' '+esc(g.o)).join(' · ')}<small class="mut" style="display:block">الأسطر في المخزون من لحظة إضافتها ويمكن البيع منها. اضغط «إنهاء الفاتورة» عند الانتهاء.</small></div>`:''}<div class="row dtr"><div><label>التاريخ</label><input type="date" id="sd_d" value="${D.d}" ${lk?'disabled title="التاريخ مقفل: الفاتورة فيها أسطر في المخزون"':''} onchange="S.sd.d=this.value;DCH.sd=1;save()"></div><div><label>الوقت</label><input type="time" title="فارغ = الآن" value="${D.tm||''}" onchange="S.sd.tm=this.value;save()"></div></div>
  <datalist id="offs">${S.offs.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>
  <div id="st_qk">${stQk(D)}</div>
  <table class="gt" id="st_ent" style="margin-top:10px"><colgroup><col style="width:46px"><col style="width:32%"><col style="width:32%"><col></colgroup>
