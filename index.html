@@ -178,6 +178,11 @@ button.lnk,button.x,button.sm,.xi .ia button{min-height:var(--tap)}.xi .ia butto
 .hb{gap:8px;padding:8px 10px}.hgr,.hgl{display:flex;gap:6px;flex:0 0 auto}.ht{flex:1 1 0;min-width:0;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
 @media(max-width:380px){.hb.n5{flex-wrap:wrap;justify-content:space-between;row-gap:2px}.hb.n5 .ht{order:9;flex-basis:100%}}
 @media(max-width:340px){.hb.n4{flex-wrap:wrap;justify-content:space-between;row-gap:2px}.hb.n4 .ht{order:9;flex-basis:100%}}
+#inst{display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;padding:0 10px calc(10px + env(safe-area-inset-bottom,0px))}
+#inst .ish{position:relative;max-width:520px;margin:0 auto;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:20px 20px 16px 16px;box-shadow:0 -6px 24px rgba(0,0,0,.25);padding:16px 16px 12px;direction:rtl;text-align:right}
+#inst .ihd{display:flex;align-items:center;gap:10px;padding-left:44px}#inst .iic{width:40px;height:40px;border-radius:12px;background:var(--pri);color:var(--ptx);display:flex;align-items:center;justify-content:center;flex:0 0 auto}#inst .iic svg{width:24px;height:24px}
+#inst p{margin:8px 0;font-size:14px}#inst ol{margin:6px 0 10px;padding-right:22px;font-size:15px;line-height:1.9}#inst button{width:100%;min-height:var(--tap);margin-top:6px}
+#inst .ix0{position:absolute;top:8px;left:8px;width:var(--tap)!important;height:var(--tap);margin:0;padding:0;background:none;border:0;color:var(--mut);font-size:20px}
 .hbtn:disabled{opacity:.75}.hbtn.spin svg{animation:rfs .9s linear infinite}@keyframes rfs{to{transform:rotate(-360deg)}}.hbtn{width:var(--tap);height:var(--tap)}.nback{min-height:var(--tap)}.seg button,.bxb button{min-height:var(--tap)}button.sm{min-width:var(--tap)}.cpr a{display:inline-block;padding:15px 2px;margin:-15px 0}
 </style>
 </head>
@@ -348,7 +353,7 @@ function vHub(id){const sc=SC.find(x=>x.id==id);if(!sc)return'';/* للعرض ف
 function vCfg(){const ok=k=>syCan(k)&&(!['sus','ssub','plt','aud'].includes(k)||SY.on)&&(k!='ssub'||SY.sub)&&(k!='plt'||SY.pa),
  G=[['الحساب',[['sus','المستخدمون'],['ssub','الاشتراك'],['sbk','النسخ الاحتياطي']]],['المنشأة',[['sme','بيانات المنشأة'],['sui','المظهر'],['skp','المؤشرات الظاهرة']]],['القوائم',[['set','الأصناف'],['sct','العملاء والموردين']]],['للمدير فقط',[['plt','لوحة المنصة'],['aud','سجل التدقيق']]]];
  if(SY.on&&SY.role=='owner'&&SY.v70!==undefined&&!SY.mem)setTimeout(cfgMem,0);
- return(SY.on&&SY.role=='accountant'?'<div class="ybar" id="cfg_ro">تقدر تشوف الإعدادات، تغييرها للمالك</div>':'')+G.map(([h,L])=>{L=L.filter(([k])=>ok(k));return L.length?`<div class="hgh">${h}</div><div class="hub c-k">${L.map(([k,t])=>hRow(k,t)).join('')}</div>`:''}).join('')+ctCard()}
+ return(SY.on&&SY.role=='accountant'?'<div class="ybar" id="cfg_ro">تقدر تشوف الإعدادات، تغييرها للمالك</div>':'')+G.map(([h,L])=>{L=L.filter(([k])=>ok(k));return L.length?`<div class="hgh">${h}</div><div class="hub c-k">${L.map(([k,t])=>hRow(k,t)).join('')}</div>`:''}).join('')+(instCan()?`<div class="hgh">التطبيق</div><div class="hub c-k"><button class="hrow" data-k="inst" id="cfg_inst" onclick="instShow(1)"><span class="hic">${IC('install')}</span><span class="htx"><b>تثبيت التطبيق</b><small>على شاشة جوالك</small></span><span class="har" aria-hidden="true">‹</span></button></div>`:'')+ctCard()}
 /* v80: «تواصل معنا» — واتساب عين للبرمجيات برسالة جاهزة فيها النسخة واسم المنشأة وأول 8 أحرف من معرّفها فقط (لا إيميل ولا توكن ولا مفتاح) */
 const ctOrg=()=>String((SY.on&&SY.orgName)||(S.me&&S.me.name)||'').trim()||'—',ctId=()=>String(SY.org||'').slice(0,8)||'—';
 const ctMsg=()=>'السلام عليكم، أحتاج مساعدة في «التاجر الحر».\nالنسخة: '+VER+'\nالمنشأة: '+ctOrg()+'\nرقم المنشأة: '+ctId();
@@ -1517,10 +1522,30 @@ document.addEventListener('change',ev=>{try{const t=ev.target;if(t&&t.getAttribu
 function dirtyForm(){try{return fIn().some((e,i)=>String(e.value).trim()!==''&&e.value!==SNAP[fKey(e,i)])}catch(e){return false}}
 const h1x=(k,x)=>{try{const sec=SC.find(s=>s.id==SEC_OF[k]),lb=sec&&((sec.subs.find(s=>s[0]==k)||[])[1]);return x.replace(/<h1>([^<]*)<\/h1>/,(m,t)=>{t=t.trim();return(t==lb||(sec&&t==sec.t))?'':m})}catch(e){return x}};
 let IP=null;const isApp=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
-try{addEventListener('beforeinstallprompt',e=>{e.preventDefault();IP=e;instBtn()});addEventListener('appinstalled',()=>{IP=null;instBtn();toast('تم تثبيت التطبيق ✨')})}catch(e){}
-const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent);
-function instBtn(){let b=$('ib');const show=tab=='home'&&!isApp()&&(IP||isIOS());if(!show){if(b)b.remove();return}if(!b){b=document.createElement('button');b.id='ib';b.className='ibtn';b.onclick=instGo;b.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-left:6px"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>ثبّت التطبيق';document.body.appendChild(b)}}
-function instGo(){if(IP){IP.prompt();IP.userChoice.then(()=>{IP=null;instBtn()}).catch(()=>{});return}const ios=isIOS();mBox(`<b>تحميل التطبيق على جهازك</b><div style="font-size:15px;line-height:2;margin:8px 0">${ios?'١) اضغط زر المشاركة <b>⬆</b> أسفل المتصفح (Safari)<br>٢) اختر <b>إضافة إلى الشاشة الرئيسية</b><br>٣) اضغط <b>إضافة</b>':'١) افتح قائمة المتصفح <b>⋮</b><br>٢) اختر <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b><br>٣) أكّد الإضافة'}<br><span class="mut" style="font-size:13px">بعدها يظهر بأيقونته ويفتح بملء الشاشة ويعمل بدون إنترنت.</span></div><button class="alt" onclick="$('m').style.display='none'">حسنًا</button>`)}
+/* v82: ورقة تثبيت التطبيق من أسفل الشاشة (بدل الزر العائم) — أيفون سفاري: خطوات «إضافة إلى الشاشة الرئيسية»؛ أندرويد/كروم المكتب: beforeinstallprompt.
+   تظهر تلقائياً على الرئيسية فقط بعد الدخول، لا مع نافذة مفتوحة ولا إذا كان مثبّتاً؛ «لاحقاً»/✕ تسكتها 14 يوماً (tj_inst_snz)؛ appinstalled يخفيها نهائياً (tj_inst_done). */
+const INSZ=14*864e5,INSK='tj_inst_snz',INSD='tj_inst_done';let INSM=0,INST_T=0;
+const lsg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lss=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const isIOS=()=>{try{const u=navigator.userAgent;return/iphone|ipad|ipod/i.test(u)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1)}catch(e){return false}};
+const isIOSSafari=()=>{try{return isIOS()&&/safari/i.test(navigator.userAgent)&&!/crios|fxios|edgios|opios/i.test(navigator.userAgent)}catch(e){return false}};
+const instDone=()=>isApp()||lsg(INSD)=='1';
+const instCan=()=>!instDone()&&(!!IP||isIOSSafari());
+const instSnz=()=>{const t=+lsg(INSK)||0;return t&&Date.now()-t<INSZ};
+const shown=id=>{const e=$(id);return!!e&&getComputedStyle(e).display!='none'};
+try{addEventListener('beforeinstallprompt',e=>{e.preventDefault();IP=e;instBtn();if(tab=='h_set')render()});
+ addEventListener('appinstalled',()=>{IP=null;lss(INSD,'1');instHide();if(tab=='h_set')render();toast('تم تثبيت التطبيق ✨')})}catch(e){}
+function instHtml(){const ios=!IP&&isIOSSafari();return`<div class="ish"><button type="button" class="ix0" id="inst_x" onclick="instLater()" aria-label="إغلاق">✕</button>
+ <div class="ihd"><span class="iic">${IC('install')}</span><b id="inst_t">${ios?'للتثبيت على الأيفون':'تثبيت التطبيق'}</b></div>
+ <p class="mut">ثبّت التطبيق على شاشة جوالك ليفتح بضغطة واحدة بدون كتابة الرابط</p>
+ ${ios?`<ol id="inst_ios"><li>اضغط زر المشاركة <b aria-hidden="true">⬆</b> في شريط سفاري.</li><li>اختر «إضافة إلى الشاشة الرئيسية».</li><li>اضغط «إضافة» في الأعلى.</li></ol>`:`<button type="button" id="inst_go" onclick="instGo()">تثبيت التطبيق</button>`}
+ <button type="button" class="alt" id="inst_later" onclick="instLater()">لاحقاً</button></div>`}
+function instShow(man){if(instDone()||!instCan())return;let e=$('inst');if(!e){e=document.createElement('div');e.id='inst';e.setAttribute('role','dialog');e.setAttribute('aria-labelledby','inst_t');document.body.appendChild(e)}INSM=man?1:0;e.innerHTML=instHtml();e.style.display='block'}
+function instHide(){const e=$('inst');if(e)e.style.display='none'}
+function instLater(){lss(INSK,String(Date.now()));instHide()}
+function instAutoOk(){return tab=='home'&&!instDone()&&instCan()&&!instSnz()&&!shown('au')&&!shown('m')&&!shown('cf')&&!shown('inst')}
+/* يُستدعى بعد كل رسم (postRender): يخفي الورقة التلقائية خارج الرئيسية، ويجدول ظهورها على الرئيسية */
+function instBtn(){const o=$('ib');if(o)o.remove();if(tab!='home'&&!INSM)instHide();if(instDone())return instHide();clearTimeout(INST_T);if(instAutoOk())INST_T=setTimeout(()=>{if(instAutoOk())instShow(0)},1200)}
+function instGo(){if(!IP)return;const p=IP;p.prompt();(p.userChoice||Promise.resolve({})).then(r=>{if(r&&r.outcome=='accepted'){lss(INSD,'1');instHide()}IP=null;if(!isIOSSafari())instHide()}).catch(()=>{})}
 function postRender(){try{instBtn();if(ENTRY.includes(tab))$('app').insertAdjacentHTML('beforeend','<div style="margin:14px 0 24px"><button class="alt" onclick="bk()">↩ رجوع</button></div>');snap()}catch(e){}}
 function leaveAsk(fn){const e=$('m');e.innerHTML=`<div class="card"><b>⚠️ لديك بيانات غير محفوظة</b><p class="mut">إذا خرجت الآن ستضيع الحقول المكتوبة.</p><div class="row"><button class="alt" onclick="$('m').style.display='none'">متابعة الكتابة</button><button id="lvok" style="background:var(--neg);color:#fff">خروج</button></div></div>`;e.style.display='flex';$('lvok').onclick=()=>{e.style.display='none';fn()}}
 function goU(t){if(t!=tab&&dirtyForm())return leaveAsk(()=>go(t));go(t)}
