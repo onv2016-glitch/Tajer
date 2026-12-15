@@ -172,7 +172,11 @@ input[type=date],input[type=time]{min-height:var(--sm-h);padding:6px 8px;font-si
 .card>small.mut,small.mut{font-size:var(--hint-fs)}
 button.lnk,button.x,button.sm,.xi .ia button{min-height:var(--tap)}.xi .ia button{min-width:var(--tap)}
 .hrow{min-height:56px}
-.bkw button{min-height:var(--tap)}.hbtn{width:var(--tap);height:var(--tap)}.nback{min-height:var(--tap)}.seg button,.bxb button{min-height:var(--tap)}button.sm{min-width:var(--tap)}.cpr a{display:inline-block;padding:15px 2px;margin:-15px 0}
+.bkw button{min-height:var(--tap)}
+.hb{gap:8px;padding:8px 10px}.hgr,.hgl{display:flex;gap:6px;flex:0 0 auto}.ht{flex:1 1 0;min-width:0;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+@media(max-width:380px){.hb.n5{flex-wrap:wrap;justify-content:space-between;row-gap:2px}.hb.n5 .ht{order:9;flex-basis:100%}}
+@media(max-width:340px){.hb.n4{flex-wrap:wrap;justify-content:space-between;row-gap:2px}.hb.n4 .ht{order:9;flex-basis:100%}}
+.hbtn:disabled{opacity:.75}.hbtn.spin svg{animation:rfs .9s linear infinite}@keyframes rfs{to{transform:rotate(-360deg)}}.hbtn{width:var(--tap);height:var(--tap)}.nback{min-height:var(--tap)}.seg button,.bxb button{min-height:var(--tap)}button.sm{min-width:var(--tap)}.cpr a{display:inline-block;padding:15px 2px;margin:-15px 0}
 </style>
 </head>
 <body>
@@ -243,7 +247,7 @@ const ONCE={};function once(k,ms){ms=ms||350;const e=window.event;if(!e||!e.isTr
 function recNames(L,k,n){const m=new Map();L.filter(r=>!r.x&&r[k]).sort((a,b)=>(b.bt||0)-(a.bt||0)||String(b.d).localeCompare(String(a.d))).forEach(r=>{if(!m.has(r[k]))m.set(r[k],1)});return[...m.keys()].slice(0,n)}
 function topItems(L,n,ok){const c={},lt={},td=Date.now()-90*864e5;L.filter(r=>!r.x&&r.item).forEach(r=>{c[r.item]=(c[r.item]||0)+((r.bt||0)>td?3:1);lt[r.item]=Math.max(lt[r.item]||0,r.bt||0)});
  const A=Object.keys(c).filter(x=>!ok||ok(x)).sort((a,b)=>c[b]-c[a]||lt[b]-lt[a]||a.localeCompare(b,'ar'));return A.slice(0,n)}
-function ask(m,fn){const e=$('m');e.innerHTML=`<div class="card"><p>${m}</p><div class="row"><button class="alt" onclick="$('m').style.display='none'">إلغاء</button><button id="ok" style="background:var(--neg);color:#fff">تأكيد</button></div></div>`;e.style.display='flex';$('ok').onclick=()=>{e.style.display='none';fn()}}
+function ask(m,fn,o){o=o||{};const e=$('m');e.innerHTML=`<div class="card"><p>${m}</p><div class="row"><button class="alt" id="ask_no" onclick="$('m').style.display='none'">${esc(o.no||'إلغاء')}</button><button id="ok" style="background:var(--neg);color:#fff">${esc(o.ok||'تأكيد')}</button></div></div>`;e.style.display='flex';$('ok').onclick=()=>{e.style.display='none';fn()}}
 async function shareTxt(x){try{if(navigator.share){await navigator.share({text:x});return}}catch(e){if(e&&e.name=='AbortError')return}try{await navigator.clipboard.writeText(x);toast('تم النسخ ✓')}catch(e){toast('تعذر النسخ')}}
 const ICP={
  ob:'<path d="M6 3v18"/><path d="M6 4h12l-2.5 4L18 12H6"/>',
@@ -278,7 +282,9 @@ const ICP={
  shield:'<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
  home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
  search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
- user:'<circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/>'};
+ user:'<circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/>',
+ refresh:'<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/>',
+ install:'<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11.5l3 3 3-3"/><path d="M10.5 18.5h3"/>'};
 const IC=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICP[k]}</svg>`;
 const SC=[
  {id:'stk',t:'المخزون',ic:'stk',c:'o',hub:1,subs:[['sti','إضافة فاتورة'],['stk','المخزون المتوفر'],['sdy','الفاتورة اليومية'],['sld','الدفعات المباعة'],['dmg','التالف']]},
@@ -353,7 +359,27 @@ const CPR='<div class="cpr"><div>التاجر الحر • تطوير <a href="h
 let NVS=[],PBK=0,LEAVING=0;
 function go(t,nopush){/* v79: الروابط القديمة — «سجل الفواتير» (ilog) صار تحت «فاتورة بيع مباشرة»، و«فواتير البيع» للعرض فقط ⇒ «سجل فواتير المخزون» */if(t=='ilog'&&syCan('inv'))t='inv';if(t=='sls'&&!syCan('sls')&&syCan('slog'))t='slog';if(!syCan(t)){toast('غير متاح لحسابك');return}/* v81: «إضافة طلب» = طلبات العملاء والنموذج مفتوح، و«إضافة فاتورة بيع» تفتح النموذج */if(t=='ordn'){t='ord';if(ordCan()){OD.ed={shop:'',note:'',L:[ordL0()]};setTimeout(()=>{const e=$('of_s');if(e)e.focus()},60)}}if(t=='sls'&&!SV.open&&!roNow()){SV.open=1;svPersist()}/* v73: «البنك» نفس الشاشة المدمجة، والحركات على البنك */if(t=='bnk'){BXK='bank';t='box'}const t0=tab,sm=t0!=t&&SEC_OF[t0]&&SEC_OF[t0]==SEC_OF[t]&&!secHub(SEC_OF[t]);if(t!=tab&&!nopush&&!PBK&&!sm){NVS.push(tab);if(NVS.length>30)NVS.shift()}if(t!=tab){po=0;QS='';vp='';DQ='';DP='all';DYD=''}tab=t;sel=null;if(t=='rpn'&&pt!='month'){pt='month';po=0}if(t!='inv')LI=null;if(t!='sti')LS=null;const c=SEC_OF[t];if(c)LSUB[c]=t;render();try{if(!nopush){if(sm)history.replaceState({t},'');else history.pushState({t},'')}window.scrollTo(0,0)}catch(e){}}
 try{window.addEventListener('popstate',e=>{const t=e.state&&e.state.t||'home';if(LEAVING){LEAVING=0;go(t,1);return}if(t!=tab&&dirtyForm()){try{history.pushState({t:tab},'')}catch(x){}leaveAsk(()=>{LEAVING=1;history.back()});return}go(t,1)});history.replaceState({t:'home'},'')}catch(e){}
-function hdr(sc){const h=tab=='home',u=SY.on?`<button class="hbtn" onclick="syMenu()" aria-label="حسابي">${IC('user')}</button>`:'',st=`<button class="hbtn" onclick="goU('h_set')" aria-label="الإعدادات">${IC('gear')}</button>`;return`<div class="hb">${h?'':`<button class="hbtn" onclick="goU('home')" aria-label="الرئيسية">${IC('home')}</button>`}${u}<div class="ht">${h?'التاجر الحر':sc?(isHub(sc)&&tab!='h_'+sc.id?((sc.subs.find(x=>x[0]==tab)||SC0.find(x=>x.id==sc.id).subs.find(x=>x[0]==tab)||[])[1]||sc.t):sc.t):tab=='fnd'?'البحث':''}</div>${st}${tab=='fnd'||!syCan('fnd')?'':`<button class="hbtn" onclick="goU('fnd')" aria-label="بحث">${IC('search')}</button>`}</div>`}
+function hdr(sc){const h=tab=='home',hb=(on,a,l,ic,x)=>`<button class="hbtn${x||''}" onclick="${on}" aria-label="${l}"${a||''}>${IC(ic)}</button>`;
+ /* v82: يمين: الرئيسية، الحساب، البحث — الوسط: العنوان — يسار: الإعدادات ثم التحديث (أقصى اليسار) */
+ const R=[h?'':hb("goU('home')",'','الرئيسية','home'),SY.on?hb('syMenu()','','حسابي','user'):'',tab=='fnd'||!syCan('fnd')?'':hb("goU('fnd')",' id="h_fnd"','بحث','search')].filter(Boolean),
+  L=[hb("goU('h_set')",' id="h_set"','الإعدادات','gear'),hb('appRefresh()',' id="h_rf"'+(RFX?' disabled aria-busy="true"':''),'تحديث البيانات والنسخة','refresh',RFX?' spin':'')],n=R.length+L.length;
+ return`<div class="hb n${n}"><div class="hgr">${R.join('')}</div><div class="ht">${h?'التاجر الحر':sc?(isHub(sc)&&tab!='h_'+sc.id?((sc.subs.find(x=>x[0]==tab)||SC0.find(x=>x.id==sc.id).subs.find(x=>x[0]==tab)||[])[1]||sc.t):sc.t):tab=='fnd'?'البحث':''}</div><div class="hgl">${L.join('')}</div></div>`}
+/* v82: زر التحديث — مزامنة (رفع الطابور ثم السحب) + فحص نسخة جديدة؛ لا إعادة تحميل إلا بنسخة جديدة وبموافقة إن وُجدت كتابة غير محفوظة */
+let RFX=0;const RFOFF='لا يوجد اتصال، بياناتك محفوظة على جهازك وتتزامن عند عودة الاتصال',RFOK='أنت على آخر نسخة، والبيانات محدّثة',RFNEW='يوجد تحديث جديد. بياناتك الحالية غير محفوظة، هل تحفظ أولاً؟';
+const rfDirty=()=>{try{return dirtyForm()||(tab=='sls'&&SV.open&&SV.L.length>0)||(tab=='inv'&&S.draft&&S.draft.lines&&S.draft.lines.length>0)}catch(e){return false}};
+function rfSet(v){RFX=v;const b=$('h_rf');if(b){b.disabled=!!v;b.classList.toggle('spin',!!v);v?b.setAttribute('aria-busy','true'):b.removeAttribute('aria-busy')}}
+async function rfVer(){/* نص index.html من الخادم بلا كاش ⇒ رقم النسخة؛ null = تعذّر الفحص */
+ try{const r=await navigator.serviceWorker?.getRegistration?.();if(r)await r.update().catch(()=>{})}catch(e){}
+ try{const x=await fetch('index.html?rf='+Date.now(),{cache:'no-store'});if(!x.ok)return null;const m=(await x.text()).match(/const VER='([^']+)'/);return m?m[1]:null}catch(e){return null}}
+function rfReload(){try{location.reload()}catch(e){}}
+async function appRefresh(){if(RFX)return;rfSet(1);
+ try{if(!navigator.onLine)return toast(RFOFF);
+  if(SY.on){try{await syPull()}catch(e){}if(SY.off||!navigator.onLine)return toast(RFOFF)}
+  const v=await rfVer();if(v==null)return toast(navigator.onLine?RFOK:RFOFF);
+  if(v===VER)return toast(RFOK);
+  if(rfDirty())return ask(RFNEW,rfReload,{ok:'تحديث بدون حفظ',no:'نعم، أحفظ أولاً'});
+  rfReload()}
+ finally{rfSet(0)}}
 const homeExp=()=>S.stock.filter(b=>!b.x&&remB(b)>0.0001).filter(b=>{const l=lifeOf(b.item);return l&&l*864e5-(Date.now()-b.t)<=l*864e5/7}).length;
 // v74: أسماء إجمالي الرئيسية من نفس مصدر الكشوف (raNames) — يشمل من له سندات فقط
 function homeStats(){if(noBal())return{exp:homeExp()};const td=iso(new Date()),act=S.sales.filter(r=>!r.x),sh=raNames('shop'),of=raNames('off'),
