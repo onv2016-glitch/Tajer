@@ -50,7 +50,8 @@ with sync_playwright() as pw:
     p.fill('#oa_104_0','90')
     ck('1) العميل الرابع 90 ⇒ «يتجاوز المتوفر الإجمالي بـ 10» ولا يُحفظ',ostat(p,104).startswith('يتجاوز المتوفر الإجمالي بـ 10') and p.evaluate("ordHasA(S.ord.find(o=>o.id==104).L[0])")==False,ostat(p,104))
     p.dispatch_event('#oa_104_0','change');p.wait_for_timeout(80)
-    ck('1) عند الخروج من الخانة: يرجع الرقم المحفوظ (لا قصّ صامت لـ80) ورسالة',p.input_value('#oa_104_0')=='' and 'يتجاوز المتوفر الإجمالي' in toast(p),[p.input_value('#oa_104_0'),toast(p)])
+    # v80: لا تنبيه سريع ولا إرجاع — الرسالة الحمراء تبقى تحت الخانة والرقم غير محفوظ حتى يُصحَّح
+    ck('1) عند الخروج من الخانة: الرسالة الحمراء ثابتة والرقم لم يُحفظ (لا قصّ صامت لـ80)',p.input_value('#oa_104_0')=='90' and ostat(p,104).startswith('يتجاوز المتوفر الإجمالي بـ 10') and p.evaluate("ordHasA(S.ord.find(o=>o.id==104).L[0])")==False,[p.input_value('#oa_104_0'),ostat(p,104)])
     p.fill('#oa_104_0','80')
     ck('1) 80 مقبول (المجموع 380 = الإجمالي)',p.evaluate("S.ord.find(o=>o.id==104).L[0].a")==80 and 'باقي 20' in ostat(p,104),ostat(p,104))
     p.fill('#oa_101_0','90')
@@ -60,7 +61,7 @@ with sync_playwright() as pw:
     p.fill(f'#ot_{i}','360')
     ck('1) تخفيض الإجمالي تحت الموزَّع (360 < 370) ممنوع برسالة «خفّض توزيع العملاء أولاً»',p.evaluate("ordAT('طماطم')")==380 and 'خفّض توزيع العملاء أولاً' in p.inner_text(f'#ot_w{i}'),p.inner_text(f'#ot_w{i}'))
     p.dispatch_event(f'#ot_{i}','change');p.wait_for_timeout(80)
-    ck('1) ...وعند الخروج يرجع 380',p.input_value(f'#ot_{i}')=='380' and p.evaluate("ordAT('طماطم')")==380)
+    ck('1) ...وعند الخروج تبقى الرسالة والإجمالي المحفوظ 380 (v80)','خفّض توزيع العملاء أولاً' in p.inner_text(f'#ot_w{i}') and p.evaluate("ordAT('طماطم')")==380)
     p.fill(f'#ot_{i}','370');p.dispatch_event(f'#ot_{i}','change');p.wait_for_timeout(80)
     ck('1) تخفيضه إلى الموزَّع تماماً (370) مقبول وباقي للتوزيع 0',p.evaluate("ordAT('طماطم')")==370 and 'باقي للتوزيع 0' in p.inner_text(f'#ot_w{i}'))
     p.evaluate("go('ord')");p.wait_for_timeout(80);p.fill('#oa_101_0','95')

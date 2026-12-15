@@ -118,7 +118,7 @@ with sync_playwright() as pw:
     nm=p.evaluate("STIC.find(n=>n!='طماطم'&&!S.stock.some(b=>!b.x&&b.item==n&&b.off=='مزرعة الخير'))")
     p.evaluate(CARD('st_ig',nm));p.wait_for_timeout(60)
     ck('2) صنف بلا شراء سابق من هذا المورد ⇒ لا تعبئة',p.input_value('#b')=='9.5')
-    p.evaluate("render()");p.wait_for_timeout(60);p.fill('#q','4');p.click('#b');p.fill('#item','طماطم');p.fill('#off','مزرعة الخير');p.evaluate("pick();setX('off','مزرعة الخير')");p.wait_for_timeout(60)
+    p.evaluate("render()");p.wait_for_timeout(60);p.fill('#q','4');p.click('#b');p.fill('#item','طماطم');p.evaluate("v=>{const e=$('off');e.value=v;STOV=0;setX('off',v);const t=$('st_ofn');if(t)t.textContent=v}",'مزرعة الخير');p.evaluate("pick()");p.wait_for_timeout(60)
     ck('2) خانة السعر التي لمسها المستخدم وتركها فارغة («لم يصل») لا تُعبّأ تلقائياً',p.input_value('#b')=='',p.input_value('#b'))
     n0=p.evaluate("S.stock.length");p.click('#sd_add');p.wait_for_timeout(200);bp=p.evaluate("S.stock[S.stock.length-1]")
     ck('2) ...والسطر يُحفظ «السعر لم يصل» (pp) كما كان',p.evaluate("S.stock.length")-n0==1 and bp.get('pp')==1,bp)

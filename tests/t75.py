@@ -24,7 +24,7 @@ def addT(p,item,q,T,off,b=None):
     sti(p);p.fill('#q',str(q))
     if b is not None:p.fill('#b',str(b))
     if T is not None:p.fill('#tt',str(T))
-    p.fill('#item',item);p.fill('#off',off);p.click('#sd_add');p.wait_for_timeout(180);okm(p);p.wait_for_timeout(80)
+    p.fill('#item',item);p.evaluate("v=>{const e=$('off');e.value=v;STOV=0;setX('off',v);const t=$('st_ofn');if(t)t.textContent=v}",off);p.click('#sd_add');p.wait_for_timeout(180);okm(p);p.wait_for_timeout(80)
     return p.evaluate("S.stock[S.stock.length-1]")
 def svConfirm(p):
     p.wait_for_timeout(150);cfy(p)
@@ -56,7 +56,7 @@ with sync_playwright() as pw:
     p.fill('#tt','1000');p.fill('#q','')
     ck('1) مسح العدد («لم يصل») ⇒ الإجمالي فارغ ومعطّل',p.input_value('#tt')=='' and p.evaluate("$('tt').disabled"))
     p.fill('#q','101');p.fill('#tt','1000')
-    p.fill('#item','طماطم');p.fill('#off','مكتب النور');p.click('#sd_add');p.wait_for_timeout(200);okm(p)
+    p.fill('#item','طماطم');p.evaluate("v=>{const e=$('off');e.value=v;STOV=0;setX('off',v);const t=$('st_ofn');if(t)t.textContent=v}",'مكتب النور');p.click('#sd_add');p.wait_for_timeout(200);okm(p)
     B1=p.evaluate("S.stock[S.stock.length-1]")
     ck('1) «＋» يحفظ السعر الدقيق: q × b = 1000 (والسعر غير مقرّب)',B1['q']==101 and abs(B1['q']*B1['b']-1000)<1e-9 and B1['b']!=round(B1['b'],2),B1)
     ck('1) بعد الإضافة: صف الإدخال فارغ والسعر الدقيق صُفّر',p.input_value('#tt')=='' and p.evaluate("BPX") is None)
@@ -100,7 +100,7 @@ with sync_playwright() as pw:
     ck('3) ...وعند كتابة السعر يُحسب الإجمالي ويُفعَّل',p.input_value('#ed_t')=='100' and not p.evaluate("$('ed_t').disabled"),p.input_value('#ed_t'))
     close(p)
     Bpq=addT(p,'فلفل',None,None,'مكتب النور',b=4) if False else None
-    sti(p);p.fill('#b','4');p.fill('#item','فلفل');p.fill('#off','مكتب النور');p.click('#sd_add');p.wait_for_timeout(200);okm(p)
+    sti(p);p.fill('#b','4');p.fill('#item','فلفل');p.evaluate("v=>{const e=$('off');e.value=v;STOV=0;setX('off',v);const t=$('st_ofn');if(t)t.textContent=v}",'مكتب النور');p.click('#sd_add');p.wait_for_timeout(200);okm(p)
     Bpq=p.evaluate("S.stock[S.stock.length-1]")
     p.evaluate(f"editS({Bpq['id']},1)");p.wait_for_timeout(150)
     ck('3) سطر «العدد لم يصل» (pq): الإجمالي معطّل',Bpq.get('pq')==1 and p.evaluate("$('ed_t').disabled"),Bpq)
