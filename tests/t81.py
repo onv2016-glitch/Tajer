@@ -36,10 +36,10 @@ with sync_playwright() as pw:
     src=open(os.path.join(ROOT,'index.html'),encoding='utf-8').read()
     # ================= 1) «إضافة فاتورة» =================
     c,p=newp(br);p.evaluate(SEED)
-    ck('1) قسم المخزون: الصف الأول sti باسم «إضافة فاتورة»',p.evaluate("SC.find(s=>s.id=='stk').subs[0]")==['sti','إضافة فاتورة'])
+    ck('1) قسم المخزون: الصف الأول sti (v82: «إضافة مخزون»)',p.evaluate("SC.find(s=>s.id=='stk').subs[0]")==['sti','إضافة مخزون'])
     p.click("button.tl >> text=المخزون");p.wait_for_timeout(120)
     r0=p.evaluate("(()=>{const r=document.querySelector('.hrow');return[r.dataset.k,r.querySelector('b').innerText.trim(),r.querySelector('small').innerText.trim()]})()")
-    ck('1) قائمة المخزون: «إضافة فاتورة» وتحته «فاتورة شراء جديدة»',r0==['sti','إضافة فاتورة','فاتورة شراء جديدة'],r0)
+    ck('1) قائمة المخزون (v82): «إضافة مخزون» وتحته «فاتورة شراء من المورد»',r0==['sti','إضافة مخزون','فاتورة شراء من المورد'],r0)
     p.click('.hrow[data-k=sti]');p.wait_for_timeout(120)
     ck('1) عنوان الصفحة عند فتحها «إضافة فاتورة» والرجوع «→ المخزون»',p.evaluate("tab")=='sti' and 'إضافة فاتورة' in p.inner_text('#hd') and 'المخزون' in p.inner_text('#nback'),[p.inner_text('#hd'),p.inner_text('#nav')])
     p.evaluate("go('stk')");p.wait_for_timeout(80)
@@ -99,7 +99,7 @@ with sync_playwright() as pw:
         p.evaluate(f"try{{$('m').style.display='none'}}catch(e){{}};go('{k}')");p.wait_for_timeout(30)
         if tabs(p):bad.append(k)
     ck('4) لا شريط تبويبات للتنقل في أي شاشة',not bad,bad)
-    exp={'stk':('sti','إضافة فاتورة'),'inv':('sls','إضافة فاتورة بيع'),'ord':('ordn','إضافة طلب'),'box':('bex','إضافة مصروف')}
+    exp={'stk':('sti','إضافة مخزون'),'inv':('sls','إضافة فاتورة بيع'),'ord':('ordn','إضافة طلب'),'box':('bex','إضافة مصروف')}
     for sid,(k,t) in exp.items():
         p.evaluate(f"go('h_{sid}')");p.wait_for_timeout(60)
         ck(f'4) قائمة {sid}: أول صف «{t}»',rows(p)[0]==k and titles(p)[0]==t,list(zip(rows(p),titles(p))))
@@ -236,7 +236,8 @@ with sync_playwright() as pw:
     ck('XSS: أسماء خبيثة في أزرار العملاء وسطر التاريخ والقوائم والمؤشرات: لا تنفيذ',not p.evaluate("!!window.__x"))
     c.close()
     sw=open(os.path.join(ROOT,'sw.js'),encoding='utf-8').read()
-    ck('VER = 2026-12-15 · 81 وكاش sw.js = tajer-v19',"const VER='2026-12-15 · 81'" in src and "const V='tajer-v19'" in sw)
+    _v=re.search(r"const VER='[^']*· (\d+)'",src);_c=re.search(r"const V='tajer-v(\d+)'",sw)
+    ck('VER للإصدار 81 أو أحدث وكاش sw.js tajer-v19 أو أحدث',_v and int(_v.group(1))>=81 and _c and int(_c.group(1))>=19)
     # ================= 8) tj-admin: الكود =================
     fn=open(os.path.join(ROOT,'supabase/functions/tj-admin/index.ts'),encoding='utf-8').read()
     ck('8) tj-admin: النسخة 81 وقاعدة التطبيق نفسها ورسالتها',"النسخة 81" in fn and r"/^[\x20-\x7E]{8,72}$/" in fn and '/[A-Za-z]/' in fn and '/[0-9]/' in fn and 'كلمة المرور بحروف وأرقام إنجليزية فقط (8 أحرف على الأقل)' in fn)
