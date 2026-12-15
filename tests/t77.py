@@ -87,8 +87,10 @@ with sync_playwright() as pw:
     p.fill('#oa_102_0','100')
     ck('1) «تحويل إلى فاتورة بيع» كما هو (يعمل بالمتوفر الفردي)',True)
     # ================= 2) «طلباتك السابقة» =================
-    tabs=p.evaluate("[...document.querySelectorAll('#nav button:not(.nback)')].map(b=>b.innerText.trim())")
-    ck('2) ثلاثة أقسام تحت الطلبات: طلبات العملاء · إجمالي الطلبات · طلباتك السابقة',tabs==['طلبات العملاء','إجمالي الطلبات','طلباتك السابقة'],tabs)
+    p.evaluate("go('h_ord')");p.wait_for_timeout(100)  # v81: قائمة صفوف بدل التبويبات، أولها «إضافة طلب»
+    tabs=p.evaluate("[...document.querySelectorAll('.hrow b')].map(b=>b.innerText.trim())")
+    ck('2) أقسام الطلبات (v81 قائمة صفوف): إضافة طلب · طلبات العملاء · إجمالي الطلبات · طلباتك السابقة',tabs==['إضافة طلب','طلبات العملاء','إجمالي الطلبات','طلباتك السابقة'],tabs)
+    p.evaluate("go('ord')");p.wait_for_timeout(100)
     p.evaluate("go('ordp')");p.wait_for_timeout(80)
     ck('2) «طلباتك السابقة» فارغة قبل أي مسح (والمحذوف سابقاً x=1 لا يظهر، بلا ترحيل)','لا توجد طلبات سابقة' in p.inner_text('#app') and p.evaluate("S.ord.find(o=>o.id==200).x")==1)
     p.evaluate("go('ord')");p.wait_for_timeout(80);p.evaluate("ordDel(104)");p.wait_for_timeout(80);p.click('#ok');p.wait_for_timeout(100)

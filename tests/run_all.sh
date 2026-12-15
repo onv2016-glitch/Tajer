@@ -103,6 +103,8 @@ run t78 python3 t78.py; grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t78.log 
 run t79 python3 t79.py; grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t79.log || FAIL=1
 # v80: نص الاشتراك، تحذير التوزيع الثابت، «تواصل معنا»، 6 أصناف + «كل الأصناف»، ترتيب الخانات، المورد المخفي، تذكير النسخة — بلا خادم
 run t80 python3 t80.py; grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t80.log || FAIL=1
+# v81: «إضافة فاتورة»، حذف «آخر سعر»، التاريخ بجانب العملاء، قوائم بدل التبويبات، المقياس الموحّد، مؤشرات الرئيسية، الحذف — بلا خادم؛ + tj-admin على محاكي v74 (54407/54406)
+run t81 python3 t81.py; grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t81.log || FAIL=1
 pkill -f "sbmock.py 5440"; pkill -f "fn_serve.ts"; pkill -f "http.server 8099"
 [ $FAIL = 0 ] && say "✅ كل الاختبارات الأساسية نجحت" || say "❌ فيه اختبار فشل — راجع /tmp/test_*.log"
 exit $FAIL

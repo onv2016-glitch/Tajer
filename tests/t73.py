@@ -130,9 +130,10 @@ with sync_playwright() as pw:
     ck('6) من اليمين لليسار (RTL)',xs[0]>xs[1]>xs[2],xs)
     ck('6) ترتيب SC نفسه لم يتغير (المخزون أولاً)',p.evaluate("SC[0].id")=='stk')
     # ================= 7) الصندوق =================
+    p.evaluate("go('h_box')");p.wait_for_timeout(150)  # v81: قائمة صفوف بدل التبويبين
+    tabs=p.evaluate("[...document.querySelectorAll('.hrow')].map(b=>b.dataset.k)")
+    ck('7) قائمة الصندوق: «إضافة مصروف» و«الكاش والبنك» (v81: بلا تبويبات)',tabs==['bex','box'] and p.evaluate("document.querySelectorAll('#nav button:not(.nback)').length")==0,tabs)
     p.evaluate("go('box')");p.wait_for_timeout(150)
-    tabs=p.evaluate("[...document.querySelectorAll('#nav button:not(.nback)')].map(b=>b.innerText.trim())")
-    ck('7) تبويبان فقط: «الكاش والبنك» و«المصاريف»',tabs==['الكاش والبنك','المصاريف'],tabs)
     b=p.evaluate("(()=>{const c=$('bx_c').getBoundingClientRect(),k=$('bx_b').getBoundingClientRect();return{side:Math.abs(c.top-k.top)<3,cr:c.left>k.left,pg:document.documentElement.scrollWidth-innerWidth}})()")
     ck('7) بطاقتان متجاورتان: الكاش يمين والبنك يسار',b['side'] and b['cr'] and b['pg']<=0,b)
     for k,kind,nm in [('c','cash','الكاش'),('b','bank','البنك')]:

@@ -1,6 +1,6 @@
 """v76: سرعة وسهولة التسجيل (بلا خادم، وبلا أي تغيير محاسبي).
-يقيس عدد اللمسات والكتابة لتدفقات حقيقية في الواجهة ويتحقق أنها أقل من v75، ويفحص: آخر العملاء/الموردين كأزرار، أكثر 12 صنفاً
-كبطاقات، تعبئة آخر سعر بيع للعميل/آخر سعر شراء من المورد، «نفس فاتورة آخر مرة»، Enter/«تم» ينقل ويضيف، أزرار ≥48 بكسل،
+يقيس عدد اللمسات والكتابة لتدفقات حقيقية في الواجهة ويتحقق أنها لا تزيد عن v75، ويفحص: آخر العملاء/الموردين كأزرار، أكثر 12 صنفاً
+كبطاقات (v81: بلا تعبئة آخر سعر ولا «نفس فاتورة آخر مرة» — السعر يكتبه المستخدم)، Enter/«تم» ينقل ويضيف، أزرار ≥44 بكسل،
 منع التكرار بالضغط المزدوج، التأكيد البصري، «تراجع» لأسطر فاتورة البيع قبل حفظها (والتأكيد باقٍ لما يمس الأرصدة)، العرض
 الواضح للخارج، بلا إنترنت، الأدوار، XSS، و390/360."""
 import os,re,json
@@ -32,6 +32,7 @@ class Meter:
     def tap(s,sel):s.p.click(sel);s.p.wait_for_timeout(120);s.taps+=1
     def js(s,code):s.p.evaluate(code);s.p.wait_for_timeout(120);s.taps+=1
     def key(s,txt):s.p.keyboard.type(txt);s.chars+=len(txt);s.p.wait_for_timeout(60)
+    def put(s,sel,txt):s.p.click(sel);s.p.keyboard.press('Control+A');s.p.keyboard.type(txt);s.taps+=1;s.chars+=len(txt);s.p.wait_for_timeout(60)  # تحديد الخانة واستبدال ما فيها
     def enter(s):s.p.keyboard.press('Enter');s.p.wait_for_timeout(150);s.taps+=1
     def ok(s):
         if s.p.evaluate("getComputedStyle($('m')).display!='none'&&!!document.querySelector('#m #ok')"):s.tap('#m #ok')
@@ -40,97 +41,86 @@ CARD=lambda g,n:f"[...document.querySelectorAll('#{g} button')].find(b=>b.queryS
 CHIP=lambda g,n:f"[...document.querySelectorAll('#{g} button')].find(b=>b.innerText.trim()=={json.dumps(n)}).click()"
 # أرقام v75 (قبل) — مقيسة بنفس الطريقة على v75 (انظر WORKLOG v76): لمسات، كتابة
 BEFORE={'sale1':(9,4),'sale3':(17,6),'buy':(9,10),'pay':(7,3),'rcv':(7,3),'newc':(8,11),'newo':(9,19)}
+# v81: لا تعبئة لآخر سعر ولا «نفس فاتورة آخر مرة» (السعر يكتبه المستخدم)، والبلاطة تفتح قائمة صفوف أولها «إضافة …»
+ROW=lambda k:f"document.querySelector('.hrow[data-k={k}]').click()"
 with sync_playwright() as pw:
     br=pw.chromium.launch()
     # ================= 1) قياس اللمسات (بعد) =================
     A={}
-    c,p=newp(br);m=Meter(p);m.tap("button.tl >> text=إنشاء فاتورة بيع");m.js(CHIP('sv_rc','محل الأمانة'));m.js(CARD('sv_ig','طماطم'));m.key('5');m.enter()
-    n0=p.evaluate("S.sales.length");m.tap("text=حفظ وإصدار فاتورة");m.ok();A['sale1']=(m.taps,m.chars)
+    def sale(m,its,shop=None,new=None):
+        m.tap("button.tl >> text=إنشاء فاتورة بيع");m.js(ROW('sls'))
+        if shop:m.js(CHIP('sv_rc',shop))
+        if new:m.tap('#svt');m.key(new)
+        for it,q,pr in its:m.js(CARD('sv_ig',it));m.key(q);m.put('#svp',pr);m.tap('button.add >> text=إضافة للفاتورة')
+        m.tap("text=حفظ وإصدار فاتورة");m.ok()
+    c,p=newp(br);m=Meter(p);n0=p.evaluate("S.sales.length");sale(m,[('طماطم','5','12')],'محل الأمانة');A['sale1']=(m.taps,m.chars)
     r=p.evaluate("S.sales.slice(-1)[0]")
-    ck('1) بيع سطر لعميل متكرر: يُحفظ بآخر سعر لهذا العميل (12)',p.evaluate("S.sales.length")-n0==1 and r['item']=='طماطم' and r['q']==5 and r['s']==12,r);c.close()
-    c,p=newp(br);m=Meter(p);m.tap("button.tl >> text=إنشاء فاتورة بيع");m.js(CHIP('sv_rc','محل الأمانة'))
-    for it,q in (('طماطم','5'),('خيار','3'),('بصل','2')):m.js(CARD('sv_ig',it));m.key(q);m.enter()
-    n0=p.evaluate("S.sales.length");m.tap("text=حفظ وإصدار فاتورة");m.ok();A['sale3']=(m.taps,m.chars)
-    ck('1) بيع 3 أسطر: ثلاثة أسطر بأسعار العميل المعتادة',p.evaluate("S.sales.slice(-3).map(r=>[r.item,r.q,r.s])")==[['طماطم',5,12],['خيار',3,13],['بصل',2,14]] and p.evaluate("S.sales.length")-n0==3);c.close()
-    c,p=newp(br);m=Meter(p);m.tap("button.tl >> text=إنشاء فاتورة بيع");m.js(CHIP('sv_rc','محل الأمانة'));m.tap('#sv_same')
-    n0=p.evaluate("S.sales.length");m.tap("text=حفظ وإصدار فاتورة");m.ok();A['same']=(m.taps,m.chars)
-    ck('1) «نفس فاتورة آخر مرة»: نفس الأصناف والأعداد والأسعار',p.evaluate("S.sales.slice(-3).map(r=>[r.item,r.q,r.s])")==[['طماطم',5,12],['خيار',3,13],['بصل',2,14]] and p.evaluate("S.sales.length")-n0==3);c.close()
-    c,p=newp(br);m=Meter(p);m.tap("button.tl >> text=المخزون");m.js("[...document.querySelectorAll('.hub [onclick]')].find(b=>b.innerText.includes('فاتورة مخزون')).click()")
-    m.js(CHIP('st_rc','مكتب النور'));m.js(CARD('st_ig','طماطم'));m.key('50');n0=p.evaluate("S.stock.length");m.enter();m.ok();A['buy']=(m.taps,m.chars)
+    ck('1) بيع سطر لعميل متكرر: السعر يكتبه المستخدم (12) ويُحفظ',p.evaluate("S.sales.length")-n0==1 and r['item']=='طماطم' and r['q']==5 and r['s']==12,r);c.close()
+    c,p=newp(br);m=Meter(p);n0=p.evaluate("S.sales.length");sale(m,[('طماطم','5','12'),('خيار','3','13'),('بصل','2','14')],'محل الأمانة');A['sale3']=(m.taps,m.chars)
+    ck('1) بيع 3 أسطر بالأسعار المكتوبة',p.evaluate("S.sales.slice(-3).map(r=>[r.item,r.q,r.s])")==[['طماطم',5,12],['خيار',3,13],['بصل',2,14]] and p.evaluate("S.sales.length")-n0==3,p.evaluate("S.sales.slice(-3).map(r=>[r.item,r.q,r.s])"));c.close()
+    c,p=newp(br);m=Meter(p);m.tap("button.tl >> text=المخزون");m.js(ROW('sti'))
+    m.js(CHIP('st_rc','مكتب النور'));m.js(CARD('st_ig','طماطم'));m.key('50');m.enter();foc=p.evaluate("document.activeElement.id");m.key('8');n0=p.evaluate("S.stock.length");m.enter();m.ok();A['buy']=(m.taps,m.chars)
     b=p.evaluate("S.stock[S.stock.length-1]")
-    ck('1) سطر شراء: آخر سعر من نفس المورد (8 من مكتب النور لا 7 من مزرعة الخير)',p.evaluate("S.stock.length")-n0==1 and b['item']=='طماطم' and b['q']==50 and b['b']==8 and b['off']=='مكتب النور',b);c.close()
+    ck('1) سطر شراء: Enter بعد العدد ينقل للسعر الفارغ، والسعر المكتوب (8) يُحفظ',foc=='b' and p.evaluate("S.stock.length")-n0==1 and b['item']=='طماطم' and b['q']==50 and b['b']==8 and b['off']=='مكتب النور',[foc,b]);c.close()
     for k,lab,nm in (('pay','الصرف','مكتب النور'),('rcv','القبض','محل الأمانة')):
         c,p=newp(br);m=Meter(p);m.tap("button.tl >> text=السندات");m.js(f"[...document.querySelectorAll('.hub [onclick]')].find(b=>b.innerText.includes('{lab}')).click()")
         m.js(CHIP('vq_rc',nm));foc=p.evaluate("document.activeElement.id");m.key('500');n0=p.evaluate("S.vch.length");m.enter();m.ok();A[k]=(m.taps,m.chars)
         v=p.evaluate("S.vch[S.vch.length-1]")
         ck(f'1) سند {lab}: زر الطرف ثم المبلغ (المؤشر فيه تلقائياً) ثم «تم»',foc=='va' and p.evaluate("S.vch.length")-n0==1 and v['w']==nm and v['a']==500,[foc,v]);c.close()
-    c,p=newp(br);m=Meter(p);m.tap("button.tl >> text=إنشاء فاتورة بيع");m.tap('#svt');m.key('مطعم الريف');m.js(CARD('sv_ig','طماطم'));m.key('5');m.enter()
-    n0=p.evaluate("S.sales.length");m.tap("text=حفظ وإصدار فاتورة");m.ok();A['newc']=(m.taps,m.chars)
+    c,p=newp(br);m=Meter(p);n0=p.evaluate("S.sales.length");sale(m,[('طماطم','5','12')],new='مطعم الريف');A['newc']=(m.taps,m.chars)
     ck('1) عميل جديد أثناء الفاتورة: يُضاف للقائمة والفاتورة تُحفظ',p.evaluate("S.shops.includes('مطعم الريف')") and p.evaluate("S.sales.length")-n0==1);c.close()
-    c,p=newp(br);m=Meter(p);m.tap("button.tl >> text=المخزون");m.js("[...document.querySelectorAll('.hub [onclick]')].find(b=>b.innerText.includes('فاتورة مخزون')).click()")
+    c,p=newp(br);m=Meter(p);m.tap("button.tl >> text=المخزون");m.js(ROW('sti'))
     m.tap('#off');m.key('مزارع الشمال');m.js(CARD('st_ig','طماطم'));m.key('50');m.enter();m.key('10');n0=p.evaluate("S.stock.length");m.enter();m.ok();A['newo']=(m.taps,m.chars)
-    ck('1) مورد جديد أثناء فاتورة المخزون: Enter بعد العدد ينقل للسعر (لا سعر سابق) ثم يضيف',p.evaluate("S.offs.includes('مزارع الشمال')") and p.evaluate("S.stock.length")-n0==1 and p.evaluate("S.stock[S.stock.length-1].b")==10);c.close()
-    print('TAPS',json.dumps({k:{'before':BEFORE.get(k if k!='same' else 'sale3'),'after':v} for k,v in A.items()},ensure_ascii=False))
+    ck('1) مورد جديد أثناء فاتورة المخزون: Enter بعد العدد ينقل للسعر ثم يضيف',p.evaluate("S.offs.includes('مزارع الشمال')") and p.evaluate("S.stock.length")-n0==1 and p.evaluate("S.stock[S.stock.length-1].b")==10);c.close()
+    print('TAPS',json.dumps({k:{'before':BEFORE.get(k),'after':v} for k,v in A.items()},ensure_ascii=False))
+    PR={'sale1':2,'sale3':6,'newc':2}  # v81: كتابة سعر البيع صارت يدوية (لا آخر سعر) — تُستبعد من المقارنة
     for k,(bt,bc) in BEFORE.items():
-        at,ac=A[k];ck(f'1) أقل لمسات أو كتابة من v75 — {k}: {bt}+{bc} ← {at}+{ac}',at<=bt and ac<=bc and (at<bt or ac<bc),A[k])
-    ck('1) «نفس فاتورة آخر مرة» لثلاثة أسطر ≤ 4 لمسات وبلا كتابة',A['same'][0]<=4 and A['same'][1]==0,A['same'])
-    # ================= 2) الاختيار السريع والتعبئة =================
+        at,ac=A[k];ck(f'1) لمسات وكتابة لا تزيد عن v75 (بعد استبعاد كتابة السعر اليدوية في v81) — {k}: {bt}+{bc} ← {at}+{ac}',at<=bt and ac-PR.get(k,0)<=bc,A[k])
+    # ================= 2) الاختيار السريع (بلا تعبئة سعر) =================
     c,p=newp(br)
-    p.evaluate("svGo('sls')");p.wait_for_timeout(120)
-    ck('2) بلاطة «إنشاء فاتورة بيع» تفتح النموذج مباشرة',p.evaluate("SV.open")==1 and p.evaluate("!!$('svt')"))
+    p.evaluate("go('h_inv')");p.wait_for_timeout(100);p.evaluate(ROW('sls'));p.wait_for_timeout(120)
+    ck('2) صف «إضافة فاتورة بيع» يفتح النموذج مباشرة',p.evaluate("SV.open")==1 and p.evaluate("!!$('svt')"))
     rc=p.evaluate("[...document.querySelectorAll('#sv_rc .chip')].map(b=>b.innerText.trim())")
-    ck('2) آخر العملاء أولاً (حسب آخر بيع)',rc[:3]==['بقالة السلام','محل الأمانة','مطعم النخيل'],rc)
+    ck('2) آخر 3 عملاء فقط (حسب آخر بيع) بلا «المزيد»',rc==['بقالة السلام','محل الأمانة','مطعم النخيل'] and 'المزيد' not in p.inner_text('#sv_qk'),rc)
     ig=p.evaluate("[...document.querySelectorAll('#sv_ig .icard b')].map(b=>b.innerText.trim())")
     ck('2) بطاقات الأصناف: 12 كحد أقصى، والأكثر بيعاً أولاً (ليمون ثم جزر/طماطم/خيار/بصل)',len(ig)==12 and ig[0]=='ليمون' and set(ig[1:5])=={'جزر','طماطم','خيار','بصل'},ig)
     p.evaluate("S.stock.filter(b=>b.item=='خس').forEach(b=>b.x=1);save();render()");p.wait_for_timeout(80)
     ig2=p.evaluate("[...document.querySelectorAll('#sv_ig .icard b')].map(b=>b.innerText.trim())")
     ck('2) الصنف غير المتوفر لا يظهر بطاقة، والقائمة الكاملة باقية',('خس' not in ig2) and p.evaluate("!!$('svi')"),ig2)
-    ck('2) «نفس فاتورة آخر مرة» لا يظهر قبل اختيار العميل',not p.evaluate("!!$('sv_same')"))
+    ck('2) لا زر «نفس فاتورة آخر مرة» (v81)',not p.evaluate("!!$('sv_same')"))
     p.evaluate(CHIP('sv_rc','بقالة السلام'));p.wait_for_timeout(100)
-    ck('2) زر العميل يعيّن الاسم ويظهر «نفس فاتورة آخر مرة»',p.input_value('#svt')=='بقالة السلام' and p.evaluate("SV.shop")=='بقالة السلام' and p.evaluate("!!$('sv_same')"))
+    ck('2) زر العميل يعيّن الاسم، ولا «نفس فاتورة آخر مرة»',p.input_value('#svt')=='بقالة السلام' and p.evaluate("SV.shop")=='بقالة السلام' and not p.evaluate("!!$('sv_same')"))
     p.evaluate(CARD('sv_ig','جزر'));p.wait_for_timeout(100)
-    ck('2) تعبئة آخر سعر بيع لهذا العميل لهذا الصنف (15) والمؤشر في العدد',p.input_value('#svp')=='15' and p.evaluate("document.activeElement.id")=='svq',[p.input_value('#svp'),p.evaluate("document.activeElement.id")])
-    p.evaluate(CARD('sv_ig','خيار'));p.wait_for_timeout(100)
-    ck('2) صنف لم يُبع لهذا العميل ⇒ الربح التلقائي كما كان (9 + 2 = 11)',p.input_value('#svp')=='11',p.input_value('#svp'))
-    p.evaluate(CHIP('sv_rc','محل الأمانة'));p.wait_for_timeout(100)
-    ck('2) تغيير العميل والصنف مختار ⇒ سعره المعتاد (13)',p.input_value('#svp')=='13',p.input_value('#svp'))
+    ck('2) صنف بيع سابقاً لهذا العميل بـ15 ⇒ لا آخر سعر: الربح التلقائي كما هو (12 + 2 = 14) والمؤشر في العدد',p.input_value('#svp')=='14' and p.evaluate("document.activeElement.id")=='svq',[p.input_value('#svp'),p.evaluate("document.activeElement.id")])
+    p.evaluate(CHIP('sv_rc','محل الأمانة'));p.evaluate(CARD('sv_ig','خيار'));p.wait_for_timeout(100)
+    ck('2) تغيير العميل (سعره المعتاد 13) والصنف ⇒ الربح التلقائي (9 + 2 = 11) لا آخر سعر',p.input_value('#svp')=='11',p.input_value('#svp'))
     p.fill('#svq','2');p.press('#svq','Enter');p.wait_for_timeout(150)
-    ck('2) Enter/«تم» في العدد يضيف السطر',p.evaluate("SV.L.length")==1)
+    ck('2) Enter/«تم» في العدد يضيف السطر بالربح التلقائي (11)',p.evaluate("SV.L.length")==1 and p.evaluate("svPlan().rows[0].s")==11,p.evaluate("svPlan().rows.map(r=>r.s)"))
     ck('2) تأكيد بصري: نافذة ✓ خضراء باسم الصنف، والسطر الجديد مميّز',p.evaluate("$('okf').classList.contains('on')") and 'خيار' in p.inner_text('#okf') and p.evaluate("!!document.querySelector('#sv_tbl tr.nw')"))
-    ck('2) «نفس فاتورة آخر مرة» يختفي بعد إضافة أسطر',not p.evaluate("!!$('sv_same')"))
-    # نفس الفاتورة مع نقص في المخزون
-    p.evaluate("SV=svDef();SV.open=1;svPersist();(()=>{const b=S.stock.find(x=>x.id==5001);b.q=5})();save();render()");p.wait_for_timeout(100)
-    p.evaluate(CHIP('sv_rc','محل الأمانة'));p.wait_for_timeout(80);p.click('#sv_same');p.wait_for_timeout(150)
-    L=p.evaluate("SV.L.map(l=>[l.item,l.q,l.s])")
-    ck('2) «نفس فاتورة آخر مرة» بحد المتوفر مع تنبيه (خيار 2 بدل 3)',L==[['طماطم',5,12],['خيار',2,13],['بصل',2,14]] and 'خيار' in p.inner_text('#m'),[L])
-    p.evaluate("$('m').style.display='none'")
     # الشراء
     p.evaluate("go('sti')");p.wait_for_timeout(120)
     rc=p.evaluate("[...document.querySelectorAll('#st_rc .chip')].map(b=>b.innerText.trim())")
     ck('2) فاتورة المخزون: آخر الموردين أولاً',rc[:2]==['مزرعة الخير','مكتب النور'] or rc[:2]==['مكتب النور','مزرعة الخير'],rc)
     ck('2) فاتورة المخزون: 12 بطاقة صنف',p.evaluate("document.querySelectorAll('#st_ig .icard').length")==12)
     p.evaluate(CHIP('st_rc','مزرعة الخير'));p.evaluate(CARD('st_ig','طماطم'));p.wait_for_timeout(80)
-    ck('2) آخر سعر شراء من نفس المورد (7 من مزرعة الخير) والمؤشر في العدد',p.input_value('#b')=='7' and p.input_value('#item')=='طماطم' and p.input_value('#off')=='مزرعة الخير' and p.evaluate("document.activeElement.id")=='q' and 'مزرعة الخير' in p.inner_text('#st_lp'),[p.input_value('#b'),p.evaluate("document.activeElement.id")])
+    ck('2) صنف اشتُري سابقاً من نفس المورد ⇒ السعر فارغ (لا آخر سعر) والمؤشر في العدد',p.input_value('#b')=='' and p.input_value('#item')=='طماطم' and p.input_value('#off')=='مزرعة الخير' and p.evaluate("document.activeElement.id")=='q' and not p.evaluate("!!$('st_lp')"),[p.input_value('#b'),p.evaluate("document.activeElement.id")])
     p.evaluate(CHIP('st_rc','مكتب النور'));p.wait_for_timeout(80)
-    ck('2) تغيير المورد ⇒ يتغيّر السعر المعبّأ تلقائياً (8)',p.input_value('#b')=='8',p.input_value('#b'))
+    ck('2) تغيير المورد ⇒ السعر يبقى فارغاً',p.input_value('#b')=='',p.input_value('#b'))
     p.fill('#b','9.5');p.evaluate(CHIP('st_rc','مزرعة الخير'));p.wait_for_timeout(80)
     ck('2) السعر المكتوب يدوياً لا يُستبدل',p.input_value('#b')=='9.5')
-    nm=p.evaluate("STIC.find(n=>n!='طماطم'&&!S.stock.some(b=>!b.x&&b.item==n&&b.off=='مزرعة الخير'))")
-    p.evaluate(CARD('st_ig',nm));p.wait_for_timeout(60)
-    ck('2) صنف بلا شراء سابق من هذا المورد ⇒ لا تعبئة',p.input_value('#b')=='9.5')
-    p.evaluate("render()");p.wait_for_timeout(60);p.fill('#q','4');p.click('#b');p.fill('#item','طماطم');p.evaluate("v=>{const e=$('off');e.value=v;STOV=0;setX('off',v);const t=$('st_ofn');if(t)t.textContent=v}",'مزرعة الخير');p.evaluate("pick()");p.wait_for_timeout(60)
-    ck('2) خانة السعر التي لمسها المستخدم وتركها فارغة («لم يصل») لا تُعبّأ تلقائياً',p.input_value('#b')=='',p.input_value('#b'))
+    p.evaluate("render()");p.wait_for_timeout(60);p.fill('#q','4');p.fill('#item','طماطم');p.evaluate("v=>{const e=$('off');e.value=v;STOV=0;setX('off',v);const t=$('st_ofn');if(t)t.textContent=v}",'مزرعة الخير');p.evaluate("pick()");p.wait_for_timeout(60)
+    ck('2) السعر الفارغ يبقى فارغاً',p.input_value('#b')=='',p.input_value('#b'))
     n0=p.evaluate("S.stock.length");p.click('#sd_add');p.wait_for_timeout(200);bp=p.evaluate("S.stock[S.stock.length-1]")
     ck('2) ...والسطر يُحفظ «السعر لم يصل» (pp) كما كان',p.evaluate("S.stock.length")-n0==1 and bp.get('pp')==1,bp)
     p.fill('#b','');p.fill('#q','');p.press('#q','Enter');p.wait_for_timeout(60)
     ck('2) Enter في العدد والسعر فارغ ⇒ ينتقل للسعر',p.evaluate("document.activeElement.id")=='b')
-    # السعر الدقيق (v75) يبقى دقيقاً عند التعبئة
-    p.evaluate("S.stock.push({id:5200,no:300,pi:52,d:rToday(),t:Date.now(),item:'نعناع',off:'مزارع الوادي',q:101,b:1000/101,bt:Date.now(),x:0});save();render()");p.wait_for_timeout(80)
-    p.evaluate(CHIP('st_rc','مزارع الوادي'));p.evaluate(CARD('st_ig','نعناع'));p.fill('#q','101');p.wait_for_timeout(60)
-    ck('2) تعبئة سعر دقيق (1000/101): الخانة 9.901 والإجمالي 1000 تماماً',p.input_value('#b')=='9.901' and p.input_value('#tt')=='1000' and abs(p.evaluate("BPX")-1000/101)<1e-15,[p.input_value('#b'),p.input_value('#tt')])
-    p.press('#q','Enter');p.wait_for_timeout(200)
+    # السعر الدقيق (v75) من الإجمالي المكتوب
+    p.evaluate(CHIP('st_rc','مزارع الوادي')) if p.evaluate("[...document.querySelectorAll('#st_rc .chip')].some(b=>b.innerText.trim()=='مزارع الوادي')") else p.evaluate("v=>{const e=$('off');e.value=v;STOV=0;setX('off',v)}",'مزارع الوادي')
+    p.evaluate(CARD('st_ig','نعناع'));p.fill('#q','101');p.fill('#tt','1000');p.wait_for_timeout(60)
+    ck('2) إجمالي مكتوب 1000 لعدد 101: السعر 9.901 والدقيق 1000/101',p.input_value('#b')=='9.901' and abs(p.evaluate("BPX")-1000/101)<1e-15,[p.input_value('#b'),p.input_value('#tt')])
+    p.click('#sd_add');p.wait_for_timeout(200)
     b=p.evaluate("S.stock[S.stock.length-1]")
-    ck('2) ...وEnter يضيف بالسعر الدقيق، مع تأكيد بصري وتمييز السطر',abs(b['q']*b['b']-1000)<1e-9 and b['item']=='نعناع' and p.evaluate("$('okf').classList.contains('on')") and p.evaluate("!!document.querySelector('#sl_tbl tr.nw')"),b)
+    ck('2) ...ويُضاف بالسعر الدقيق، مع تأكيد بصري وتمييز السطر',abs(b['q']*b['b']-1000)<1e-9 and b['item']=='نعناع' and p.evaluate("$('okf').classList.contains('on')") and p.evaluate("!!document.querySelector('#sl_tbl tr.nw')"),b)
     c.close()
     # ================= 3) أزرار ≥48 ومسافات =================
     c,p=newp(br)
@@ -140,8 +130,8 @@ with sync_playwright() as pw:
         p.evaluate(f"go('{v}')" if v!='sls' else "svGo('sls')");p.wait_for_timeout(120)
         return p.evaluate(f"[...document.querySelectorAll('{sel}')].filter(e=>e.offsetParent).map(e=>{{const r=e.getBoundingClientRect();return[Math.round(r.width),Math.round(r.height)]}})")
     S1=sizes('sti','#sl_tbl .ia button, #sd_add, #st_rc .chip, #st_ig .icard');S2=sizes('sls','#sv_tbl .ia button, #sv_rc .chip, #sv_ig .icard')
-    ck('3) القلم و× والـ＋ والأزرار السريعة ≥ 48×48 (المخزون)',S1 and all(w>=48 and h>=48 for w,h in S1),S1)
-    ck('3) ...(فاتورة البيع)',S2 and all(w>=48 and h>=48 for w,h in S2),S2)
+    ck('3) القلم و× والـ＋ والأزرار السريعة ≥ 44×44 (المخزون؛ v81: هدف اللمس ≥44)',S1 and all(w>=44 and h>=44 for w,h in S1),S1)
+    ck('3) ...(فاتورة البيع)',S2 and all(w>=44 and h>=44 for w,h in S2),S2)
     gap=p.evaluate("(()=>{const a=document.querySelector('#sv_tbl .ia .ie').getBoundingClientRect(),b=document.querySelector('#sv_tbl .ia .id').getBoundingClientRect();return Math.abs(a.left-b.right)<Math.abs(b.left-a.right)?Math.abs(a.left-b.right):Math.abs(b.left-a.right)})()")
     ck('3) مسافة ≥ 8 بكسل بين القلم و× (تمنع الضغط الخاطئ)',gap>=8,gap)
     # ================= 4) الضغط المزدوج =================
@@ -201,8 +191,8 @@ with sync_playwright() as pw:
         c.close()
     ck('6) العرض العادي: لا تجاوز أفقي على 390 و360',not bad,bad)
     # ================= 7) بدون إنترنت، الأدوار، XSS =================
-    c,p=newp(br,off=True);m=Meter(p);m.tap("button.tl >> text=إنشاء فاتورة بيع");m.js(CHIP('sv_rc','محل الأمانة'));m.tap('#sv_same');m.tap("text=حفظ وإصدار فاتورة");m.ok()
-    ck('7) بدون اتصال: الأزرار و«نفس فاتورة آخر مرة» والحفظ تعمل',p.evaluate("S.sales.filter(r=>r.inv==8&&!r.x).length")==3);c.close()
+    c,p=newp(br,off=True);m=Meter(p);sale(m,[('طماطم','5','12'),('خيار','3','13'),('بصل','2','14')],'محل الأمانة')
+    ck('7) بدون اتصال: الأزرار والحفظ تعمل',p.evaluate("S.sales.filter(r=>r.inv==8&&!r.x).length")==3);c.close()
     c,p=newp(br);p.evaluate("SY.on=1;SY.role='accountant';syRole();svGo('sls')");p.wait_for_timeout(120)
     ck('7) المحاسب: البلاطة لا تفتح نموذج البيع (قراءة فقط)',p.evaluate("SV.open")!=1)
     p.evaluate("SY.on=0;SY.role='owner';syRole()");c.close()
