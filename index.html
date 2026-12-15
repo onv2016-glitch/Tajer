@@ -158,6 +158,8 @@ button.lnk{background:none;border:0;box-shadow:none;padding:4px 0;margin:0;width
 .bbg:empty{display:none}
 /* v73: منع تحديد النص بالضغط الطويل في كل التطبيق، مع بقاء الكتابة والنسخ واللصق في الحقول */
 html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* v82: إيقاف «اسحب للتحديث» في كروم الجوال — التمرير العادي كما هو (بلا touch-action) */
+html,body,#m,#cf,#au,#sg,#m .card,.xt-w{overscroll-behavior-y:contain}
 input,textarea,select,[contenteditable="true"],#us_ok,#pl_codes,.sel{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 /* ===== v81: مقياس موحّد لكل الشاشات — خانات الإدخال الرئيسية أكبر، والثانوي أصغر، وأهداف اللمس ≥ 44 ===== */
 :root{--in-h:52px;--in-fs:17px;--sm-h:40px;--sm-fs:14px;--chip-h:44px;--chip-fs:13.5px;--hint-fs:12.5px;--tap:44px;--plus:56px}
