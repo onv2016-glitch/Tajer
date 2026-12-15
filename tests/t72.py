@@ -47,12 +47,12 @@ with sync_playwright() as pw:
             p.evaluate(f"go('{k}')");p.wait_for_timeout(30);m=p.evaluate(NAVM)
             if m['ov']>0:bad[k]=m
         ck(f'(أ) {nm}: ولا بعرض 360',not bad,bad);p.set_viewport_size({'width':390,'height':820})
-        hid=p.evaluate("SC.filter(s=>s.subs.length>3).map(s=>s.id+(s.hub?'':'!'))")
-        ck(f'{nm}: كل قسم فيه أكثر من 3 شاشات صار شاشة بطاقات',all(not x.endswith('!') for x in hid),hid)
+        hid=p.evaluate("SC.filter(s=>s.subs.length>1).map(s=>s.id+(isHub(s)?'':'!'))")  # v81: كل قسم فيه أكثر من شاشة = قائمة صفوف
+        ck(f'{nm}: كل قسم فيه أكثر من شاشة صار قائمة صفوف (v81)',all(not x.endswith('!') for x in hid),hid)
         if role=='dallal' and not ex:
             ck('الموظف: الأقسام كما في v71 (مخزون، بيع، طلبات، سجل، الإعدادات للمظهر فقط)',p.evaluate("SC.map(s=>s.id).join(',')")=='stk,inv,ord,log,set',p.evaluate("SC.map(s=>s.id).join(',')"))
             p.evaluate("go('h_set')");t=p.inner_text('#app')
-            ck('الموظف: الإعدادات = بيانات المنشأة (قراءة) والمظهر فقط',p.evaluate("[...document.querySelectorAll('.hrow')].map(b=>b.dataset.k).join()")=='sme,sui',t[:200])
+            ck('الموظف: الإعدادات = بيانات المنشأة (قراءة) والمظهر فقط',p.evaluate("[...document.querySelectorAll('.hrow')].map(b=>b.dataset.k).join()")=='sme,sui,skp',p.evaluate("[...document.querySelectorAll('.hrow')].map(b=>b.dataset.k).join()"))
             p.evaluate("go('h_stk')");ks=p.evaluate("[...document.querySelectorAll('.hrow')].map(b=>b.dataset.k).join()")
             ck('الموظف: بطاقات المخزون بلا «الدفعات المباعة»',ks=='sti,stk,sdy,dmg',ks)
             sm=p.inner_text('.hub');ck('الموظف: ملخصات البطاقات بلا مبالغ',not any(w in sm for w in['ر.س','ربح','رصيد']),sm)
@@ -62,13 +62,13 @@ with sync_playwright() as pw:
             p.evaluate("go('h_set')");p.wait_for_timeout(100)
             ck('المحاسب: شريط أصفر أعلى الإعدادات',vis(p,'#cfg_ro') and p.inner_text('#cfg_ro')=='تقدر تشوف الإعدادات، تغييرها للمالك' and p.evaluate("$('app').querySelector('.ybar')===$('app').querySelector('#cfg_ro')"))
             ks=p.evaluate("[...document.querySelectorAll('.hrow')].map(b=>b.dataset.k).join()")
-            ck('المحاسب: الإعدادات بلا ما لا يراه (الأصناف، العملاء والموردين، المستخدمين، النسخ) — كما v71',ks=='sme,sui,aud',ks)
+            ck('المحاسب: الإعدادات بلا ما لا يراه (الأصناف، العملاء والموردين، المستخدمين، النسخ) — كما v71',ks=='sme,sui,skp,aud',ks)
             p.screenshot(path=f'{SHOT}/t72_cfg_accountant.png')
         if role=='owner' and not ex:
             p.evaluate("go('h_set')");p.wait_for_timeout(100)
             ck('المالك: الإعدادات مجمّعة بعناوين (الحساب، المنشأة، القوائم، للمدير فقط)',p.evaluate("[...document.querySelectorAll('.hgh')].map(x=>x.innerText).join('|')")=='الحساب|المنشأة|القوائم|للمدير فقط|الدعم')
             ks=p.evaluate("[...document.querySelectorAll('.hrow')].map(b=>b.dataset.k).join()")
-            ck('المالك: كل سطور الإعدادات (مدير المنصة فقط يرى لوحة المنصة)',ks=='sus,sbk,sme,sui,set,sct,aud',ks)
+            ck('المالك: كل سطور الإعدادات (مدير المنصة فقط يرى لوحة المنصة)',ks=='sus,sbk,sme,sui,skp,set,sct,aud',ks)
             ck('المالك: لا شريط المحاسب',not vis(p,'#cfg_ro'))
             r=p.evaluate("(()=>{const b=document.querySelector('.hrow');return{ic:!!b.querySelector('.hic svg'),t:b.querySelector('b').innerText,s:b.querySelector('small').innerText,a:b.querySelector('.har').innerText}})()")
             ck('سطر الإعدادات: أيقونة + عنوان + ملخص + سهم',r['ic'] and r['t'] and r['a']=='‹',r)

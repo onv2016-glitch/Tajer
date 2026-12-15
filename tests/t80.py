@@ -165,7 +165,9 @@ with sync_playwright() as pw:
     ck('6) بلا طلبات للخادم في التذكير (فحص المصدر)',re.search(r'function bkWarn\(\)[^\n]*(sbq|fetch)',src) is None)
     c.close()
     sw=open(os.path.join(ROOT,'sw.js'),encoding='utf-8').read()
-    ck('VER = 2026-12-15 · 80 وكاش sw.js = tajer-v18',"const VER='2026-12-15 · 80'" in src and "const V='tajer-v18'" in sw)
+    import re as _re
+    _v=_re.search(r"const VER='[^']*· (\d+)'",src);_c=_re.search(r"const V='tajer-v(\d+)'",sw)
+    ck('VER للإصدار 80 أو أحدث وكاش sw.js tajer-v18 أو أحدث',_v and int(_v.group(1))>=80 and _c and int(_c.group(1))>=18,[_v and _v.group(0),_c and _c.group(0)])
     ck('لا أخطاء صفحة',not ERR,ERR)
     br.close()
 print('RESULT',sum(1 for _,o in R if o),'/',len(R),[n for n,o in R if not o])

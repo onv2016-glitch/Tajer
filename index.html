@@ -172,6 +172,7 @@ input[type=date],input[type=time]{min-height:var(--sm-h);padding:6px 8px;font-si
 .card>small.mut,small.mut{font-size:var(--hint-fs)}
 button.lnk,button.x,button.sm,.xi .ia button{min-height:var(--tap)}.xi .ia button{min-width:var(--tap)}
 .hrow{min-height:56px}
+.bkw button{min-height:var(--tap)}.hbtn{width:var(--tap);height:var(--tap)}.nback{min-height:var(--tap)}.seg button,.bxb button{min-height:var(--tap)}button.sm{min-width:var(--tap)}.cpr a{display:inline-block;padding:15px 2px;margin:-15px 0}
 </style>
 </head>
 <body>
@@ -371,7 +372,7 @@ const KPI=[
  {k:'exp',t:'دفعات قاربت الانتهاء',can:()=>syCan('stk'),v:st=>st.exp,n:1,c:v=>v?'neg':'',go:'stk'},
  {k:'stv',t:'قيمة المخزون المتوفر',can:()=>nbx()&&syCan('rall'),v:()=>S.stock.filter(b=>!b.x&&!b.pp).reduce((a,b)=>a+remB(b)*b.b,0),c:()=>'',go:'stk'},
  {k:'mexp',t:'مصاريف الشهر',can:()=>nbx()&&syCan('bex'),v:()=>S.exp.filter(x=>!x.x&&String(x.d).startsWith(mon())).reduce((a,x)=>a+(+x.a||0),0),c:()=>'',go:'bex'}];
-const kpiSel=()=>{let L=null;try{L=JSON.parse(localStorage.getItem(KPK))}catch(e){}return Array.isArray(L)?L.filter(k=>KPI.some(x=>x.k==k)).slice(0,4):KPID.slice()};
+const kpiSel=()=>{let L=null;try{L=JSON.parse(localStorage.getItem(KPK))}catch(e){}return Array.isArray(L)?L.filter((k,i)=>KPI.some(x=>x.k==k)&&L.indexOf(k)==i).slice(0,4):KPID.slice()};
 const kpiOn=()=>kpiSel().map(k=>KPI.find(x=>x.k==k)).filter(x=>x&&x.can());
 function kpiHtml(st){const L=kpiOn();if(!L.length)return'';return`<div class="sm4" id="kpis">${L.map(x=>{const v=x.v(st);return`<div class="st" data-k="${x.k}" onclick="go('${x.go}')"><small>${esc(x.t)}</small><b class="${x.c(v)}">${x.n?esc(String(v)):M(v)}</b></div>`}).join('')}</div>`}
 function vKpi(){const sel=kpiSel(),A=KPI.filter(x=>x.can());
@@ -527,7 +528,7 @@ function sug(){const el=$('item');if(!el)return;const q=nz(el.value);let r=S.ite
  const R=el.getBoundingClientRect(),w=Math.min(innerWidth-16,Math.max(R.width,200));let l=Math.max(8,R.left);if(l+w>innerWidth-8)l=innerWidth-8-w;
  b.innerHTML=SGL.map((n,i)=>`<div onmousedown="event.preventDefault()" onclick="sgPick(${i})">${esc(n)}</div>`).join('');b.style.cssText=`display:block;left:${l}px;top:${R.bottom+4}px;width:${w}px`}
 function sgPick(i){$('item').value=SGL[i];hideSug();pick();/* v80: اختيار الصنف ينقل المؤشر لخانة العدد دائماً */const q=$('q');if(q){q.focus();try{q.select()}catch(e){}}}
-/* v81: لا تعبئة لآخر سعر (أسعار السوق تتغير كل ساعة) — السعر يكتبه المستخدم؛ الربح الافتراضي للصنف (it.p) يبقى */
+/* v81: لا تعبئة تلقائية لسعر سابق (أسعار السوق تتغير كل ساعة) — السعر يكتبه المستخدم؛ الربح الافتراضي للصنف (it.p) يبقى */
 function pick(){const it=S.items.find(i=>nz(i.n)==nz($('item').value));if(it){$('item').value=it.n;if($('p')&&$('p').value==='')$('p').value=it.p===''||it.p==null?'':pIn(+it.p);if($('tb'))dTq('q');else calc()}}
 function calc(){const g=i=>$(i)?parseFloat($(i).value):NaN,e=$('pv');if(!e)return;const q=g('q')||0,b=$('tt')?pGet($('b').value,BPX):g('b'),p=g('p')||0;if($('tb')&&!$('tt')){const bb=pGet($('b').value,DBX),sv=dS(bb);e.innerHTML=isNaN(bb)||isNaN(sv)?'':`سعر البيع ${MP(sv)} · الإجمالي ${M(rd(q*sv))}`;return}e.innerHTML=isNaN(b)?'':S.draft.mode=='stock'?`الإجمالي ${M(rd(q*b))}`:`سعر البيع ${M(rd(b+p))} · الإجمالي ${M(rd(q*(b+p)))}`}
 /* v77: الفاتورة المباشرة — إجمالي الشراء وإجمالي البيع يُكتبان (نفس قواعد v75): سعر الشراء = إجمالي الشراء ÷ العدد (DBX)،
