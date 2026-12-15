@@ -158,6 +158,8 @@ button.lnk{background:none;border:0;box-shadow:none;padding:4px 0;margin:0;width
 .bbg:empty{display:none}
 /* v73: منع تحديد النص بالضغط الطويل في كل التطبيق، مع بقاء الكتابة والنسخ واللصق في الحقول */
 html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* v82: إيقاف «اسحب للتحديث» في كروم الجوال — التمرير العادي كما هو (بلا touch-action) */
+html,body,#m,#cf,#au,#sg,#m .card,.xt-w{overscroll-behavior-y:contain}
 input,textarea,select,[contenteditable="true"],#us_ok,#pl_codes,.sel{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 /* ===== v81: مقياس موحّد لكل الشاشات — خانات الإدخال الرئيسية أكبر، والثانوي أصغر، وأهداف اللمس ≥ 44 ===== */
 :root{--in-h:52px;--in-fs:17px;--sm-h:40px;--sm-fs:14px;--chip-h:44px;--chip-fs:13.5px;--hint-fs:12.5px;--tap:44px;--plus:56px}
@@ -172,7 +174,16 @@ input[type=date],input[type=time]{min-height:var(--sm-h);padding:6px 8px;font-si
 .card>small.mut,small.mut{font-size:var(--hint-fs)}
 button.lnk,button.x,button.sm,.xi .ia button{min-height:var(--tap)}.xi .ia button{min-width:var(--tap)}
 .hrow{min-height:56px}
-.bkw button{min-height:var(--tap)}.hbtn{width:var(--tap);height:var(--tap)}.nback{min-height:var(--tap)}.seg button,.bxb button{min-height:var(--tap)}button.sm{min-width:var(--tap)}.cpr a{display:inline-block;padding:15px 2px;margin:-15px 0}
+.bkw button{min-height:var(--tap)}
+.hb{gap:8px;padding:8px 10px}.hgr,.hgl{display:flex;gap:6px;flex:0 0 auto}.ht{flex:1 1 0;min-width:0;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+@media(max-width:380px){.hb.n5{flex-wrap:wrap;justify-content:space-between;row-gap:2px}.hb.n5 .ht{order:9;flex-basis:100%}}
+@media(max-width:340px){.hb.n4{flex-wrap:wrap;justify-content:space-between;row-gap:2px}.hb.n4 .ht{order:9;flex-basis:100%}}
+#inst{display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;padding:0 10px calc(10px + env(safe-area-inset-bottom,0px))}
+#inst .ish{position:relative;max-width:520px;margin:0 auto;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:20px 20px 16px 16px;box-shadow:0 -6px 24px rgba(0,0,0,.25);padding:16px 16px 12px;direction:rtl;text-align:right}
+#inst .ihd{display:flex;align-items:center;gap:10px;padding-left:44px}#inst .iic{width:40px;height:40px;border-radius:12px;background:var(--pri);color:var(--ptx);display:flex;align-items:center;justify-content:center;flex:0 0 auto}#inst .iic svg{width:24px;height:24px}
+#inst p{margin:8px 0;font-size:14px}#inst ol{margin:6px 0 10px;padding-right:22px;font-size:15px;line-height:1.9}#inst button{width:100%;min-height:var(--tap);margin-top:6px}
+#inst .ix0{position:absolute;top:8px;left:8px;width:var(--tap)!important;height:var(--tap);margin:0;padding:0;background:none;border:0;color:var(--mut);font-size:20px}
+.hbtn:disabled{opacity:.75}.hbtn.spin svg{animation:rfs .9s linear infinite}@keyframes rfs{to{transform:rotate(-360deg)}}.hbtn{width:var(--tap);height:var(--tap)}.nback{min-height:var(--tap)}.seg button,.bxb button{min-height:var(--tap)}button.sm{min-width:var(--tap)}.cpr a{display:inline-block;padding:15px 2px;margin:-15px 0}
 </style>
 </head>
 <body>
@@ -243,7 +254,7 @@ const ONCE={};function once(k,ms){ms=ms||350;const e=window.event;if(!e||!e.isTr
 function recNames(L,k,n){const m=new Map();L.filter(r=>!r.x&&r[k]).sort((a,b)=>(b.bt||0)-(a.bt||0)||String(b.d).localeCompare(String(a.d))).forEach(r=>{if(!m.has(r[k]))m.set(r[k],1)});return[...m.keys()].slice(0,n)}
 function topItems(L,n,ok){const c={},lt={},td=Date.now()-90*864e5;L.filter(r=>!r.x&&r.item).forEach(r=>{c[r.item]=(c[r.item]||0)+((r.bt||0)>td?3:1);lt[r.item]=Math.max(lt[r.item]||0,r.bt||0)});
  const A=Object.keys(c).filter(x=>!ok||ok(x)).sort((a,b)=>c[b]-c[a]||lt[b]-lt[a]||a.localeCompare(b,'ar'));return A.slice(0,n)}
-function ask(m,fn){const e=$('m');e.innerHTML=`<div class="card"><p>${m}</p><div class="row"><button class="alt" onclick="$('m').style.display='none'">إلغاء</button><button id="ok" style="background:var(--neg);color:#fff">تأكيد</button></div></div>`;e.style.display='flex';$('ok').onclick=()=>{e.style.display='none';fn()}}
+function ask(m,fn,o){o=o||{};const e=$('m');e.innerHTML=`<div class="card"><p>${m}</p><div class="row"><button class="alt" id="ask_no" onclick="$('m').style.display='none'">${esc(o.no||'إلغاء')}</button><button id="ok" style="background:var(--neg);color:#fff">${esc(o.ok||'تأكيد')}</button></div></div>`;e.style.display='flex';$('ok').onclick=()=>{e.style.display='none';fn()}}
 async function shareTxt(x){try{if(navigator.share){await navigator.share({text:x});return}}catch(e){if(e&&e.name=='AbortError')return}try{await navigator.clipboard.writeText(x);toast('تم النسخ ✓')}catch(e){toast('تعذر النسخ')}}
 const ICP={
  ob:'<path d="M6 3v18"/><path d="M6 4h12l-2.5 4L18 12H6"/>',
@@ -278,10 +289,12 @@ const ICP={
  shield:'<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
  home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
  search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
- user:'<circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/>'};
+ user:'<circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/>',
+ refresh:'<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/>',
+ install:'<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11.5l3 3 3-3"/><path d="M10.5 18.5h3"/>'};
 const IC=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICP[k]}</svg>`;
 const SC=[
- {id:'stk',t:'المخزون',ic:'stk',c:'o',hub:1,subs:[['sti','إضافة فاتورة'],['stk','المخزون المتوفر'],['sdy','الفاتورة اليومية'],['sld','الدفعات المباعة'],['dmg','التالف']]},
+ {id:'stk',t:'المخزون',ic:'stk',c:'o',hub:1,subs:[['sti','إضافة مخزون'],['stk','المخزون المتوفر'],['sdy','الفاتورة اليومية'],['sld','الدفعات المباعة'],['dmg','التالف']]},
  {id:'inv',t:'إنشاء فاتورة بيع',ic:'inv',c:'g',subs:[['sls','إضافة فاتورة بيع'],['slog','سجل فواتير المخزون'],['inv','فاتورة بيع مباشرة']]},
  {id:'ord',t:'الطلبات',ic:'ord',c:'n',subs:[['ordn','إضافة طلب'],['ord','طلبات العملاء'],['ordt','إجمالي الطلبات'],['ordp','طلباتك السابقة']]},
  {id:'acc',t:'كشف الحساب',ic:'led',c:'b',subs:[['shp','العملاء'],['off','الموردين']]},
@@ -308,7 +321,7 @@ const HUBI={sti:'plus',stk:'stk',sdy:'cal',sld:'check',dmg:'trash',rep:'rep',ral
  skp:'chart',sct:'people',sme:'org',sui:'palette',sbk:'cloud',sus:'users',ssub:'card',plt:'grid',aud:'shield',set:'tag'};
 const mon=()=>iso(new Date()).slice(0,7),cnt=(a,f)=>(a||[]).filter(r=>!r.x&&(!f||f(r))).length;
 const HSUM={
- sti:()=>{const n=S.sd?sdLines().length:0,o=(S.sd&&S.sd.lines||[]).length;return(n?'فاتورة مفتوحة فيها '+n+' سطر':'فاتورة شراء جديدة')+(o?' · '+o+' سطر لم يُدخل':'')},
+ sti:()=>{const n=S.sd?sdLines().length:0,o=(S.sd&&S.sd.lines||[]).length;return(n?'فاتورة مفتوحة فيها '+n+' سطر':'فاتورة شراء من المورد')+(o?' · '+o+' سطر لم يُدخل':'')},
  stk:()=>{const n=cnt(S.stock,b=>remB(b)>0.0001);return n?n+' دفعة متوفرة':'لا توجد دفعات متوفرة'},
  sdy:()=>{const t=iso(new Date()),n=cnt(S.sales,r=>r.d==t);return n?n+' سطر بيع اليوم':'مبيعات ومشتريات اليوم'},
  sld:()=>{const n=cnt(S.stock,b=>remB(b)<=0.0001);return n?n+' دفعة مباعة بالكامل':'لا توجد دفعات مباعة بالكامل'},
@@ -340,7 +353,7 @@ function vHub(id){const sc=SC.find(x=>x.id==id);if(!sc)return'';/* للعرض ف
 function vCfg(){const ok=k=>syCan(k)&&(!['sus','ssub','plt','aud'].includes(k)||SY.on)&&(k!='ssub'||SY.sub)&&(k!='plt'||SY.pa),
  G=[['الحساب',[['sus','المستخدمون'],['ssub','الاشتراك'],['sbk','النسخ الاحتياطي']]],['المنشأة',[['sme','بيانات المنشأة'],['sui','المظهر'],['skp','المؤشرات الظاهرة']]],['القوائم',[['set','الأصناف'],['sct','العملاء والموردين']]],['للمدير فقط',[['plt','لوحة المنصة'],['aud','سجل التدقيق']]]];
  if(SY.on&&SY.role=='owner'&&SY.v70!==undefined&&!SY.mem)setTimeout(cfgMem,0);
- return(SY.on&&SY.role=='accountant'?'<div class="ybar" id="cfg_ro">تقدر تشوف الإعدادات، تغييرها للمالك</div>':'')+G.map(([h,L])=>{L=L.filter(([k])=>ok(k));return L.length?`<div class="hgh">${h}</div><div class="hub c-k">${L.map(([k,t])=>hRow(k,t)).join('')}</div>`:''}).join('')+ctCard()}
+ return(SY.on&&SY.role=='accountant'?'<div class="ybar" id="cfg_ro">تقدر تشوف الإعدادات، تغييرها للمالك</div>':'')+G.map(([h,L])=>{L=L.filter(([k])=>ok(k));return L.length?`<div class="hgh">${h}</div><div class="hub c-k">${L.map(([k,t])=>hRow(k,t)).join('')}</div>`:''}).join('')+(instCan()?`<div class="hgh">التطبيق</div><div class="hub c-k"><button class="hrow" data-k="inst" id="cfg_inst" onclick="instShow(1)"><span class="hic">${IC('install')}</span><span class="htx"><b>تثبيت التطبيق</b><small>على شاشة جوالك</small></span><span class="har" aria-hidden="true">‹</span></button></div>`:'')+ctCard()}
 /* v80: «تواصل معنا» — واتساب عين للبرمجيات برسالة جاهزة فيها النسخة واسم المنشأة وأول 8 أحرف من معرّفها فقط (لا إيميل ولا توكن ولا مفتاح) */
 const ctOrg=()=>String((SY.on&&SY.orgName)||(S.me&&S.me.name)||'').trim()||'—',ctId=()=>String(SY.org||'').slice(0,8)||'—';
 const ctMsg=()=>'السلام عليكم، أحتاج مساعدة في «التاجر الحر».\nالنسخة: '+VER+'\nالمنشأة: '+ctOrg()+'\nرقم المنشأة: '+ctId();
@@ -348,12 +361,33 @@ const ctInfo=()=>'النسخة: '+VER+' · المنشأة: '+ctOrg()+(ctId()!='�
 function ctCard(){return`<div class="hgh">الدعم</div><div class="card" id="cfg_ct"><a class="btnl" id="ct_wa" href="https://wa.me/966508436562?text=${esc(encodeURIComponent(ctMsg()))}" target="_blank" rel="noopener">💬 تواصل معنا</a><div class="cti"><small class="mut" id="ct_i">${esc(ctInfo())}</small><button class="sm alt" id="ct_cp" onclick="ctCopy()">نسخ</button></div></div>`}
 function ctCopy(){const t=ctInfo(),ok=()=>toast('تم النسخ ✓'),fb=()=>{try{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();ok()}catch(e){toast('انسخ يدوياً: '+t)}};try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}}
 async function cfgMem(){try{const L=await sbq('/rest/v1/rpc/list_members',{m:'POST',b:{o:SY.org}});if(Array.isArray(L)){SY.mem=L;const e=$('hs_sus');if(e)e.textContent=hsum('sus')}}catch(e){}}
-let LSUB={},PV=[];const VER='2026-12-15 · 81';
+let LSUB={},PV=[];const VER='2026-12-15 · 82';
 const CPR='<div class="cpr"><div>التاجر الحر • تطوير <a href="https://wa.me/966508436562" target="_blank" rel="noopener">عين للبرمجيات</a></div><div>© 2026 عين للبرمجيات — جميع الحقوق محفوظة</div></div>';
 let NVS=[],PBK=0,LEAVING=0;
 function go(t,nopush){/* v79: الروابط القديمة — «سجل الفواتير» (ilog) صار تحت «فاتورة بيع مباشرة»، و«فواتير البيع» للعرض فقط ⇒ «سجل فواتير المخزون» */if(t=='ilog'&&syCan('inv'))t='inv';if(t=='sls'&&!syCan('sls')&&syCan('slog'))t='slog';if(!syCan(t)){toast('غير متاح لحسابك');return}/* v81: «إضافة طلب» = طلبات العملاء والنموذج مفتوح، و«إضافة فاتورة بيع» تفتح النموذج */if(t=='ordn'){t='ord';if(ordCan()){OD.ed={shop:'',note:'',L:[ordL0()]};setTimeout(()=>{const e=$('of_s');if(e)e.focus()},60)}}if(t=='sls'&&!SV.open&&!roNow()){SV.open=1;svPersist()}/* v73: «البنك» نفس الشاشة المدمجة، والحركات على البنك */if(t=='bnk'){BXK='bank';t='box'}const t0=tab,sm=t0!=t&&SEC_OF[t0]&&SEC_OF[t0]==SEC_OF[t]&&!secHub(SEC_OF[t]);if(t!=tab&&!nopush&&!PBK&&!sm){NVS.push(tab);if(NVS.length>30)NVS.shift()}if(t!=tab){po=0;QS='';vp='';DQ='';DP='all';DYD=''}tab=t;sel=null;if(t=='rpn'&&pt!='month'){pt='month';po=0}if(t!='inv')LI=null;if(t!='sti')LS=null;const c=SEC_OF[t];if(c)LSUB[c]=t;render();try{if(!nopush){if(sm)history.replaceState({t},'');else history.pushState({t},'')}window.scrollTo(0,0)}catch(e){}}
 try{window.addEventListener('popstate',e=>{const t=e.state&&e.state.t||'home';if(LEAVING){LEAVING=0;go(t,1);return}if(t!=tab&&dirtyForm()){try{history.pushState({t:tab},'')}catch(x){}leaveAsk(()=>{LEAVING=1;history.back()});return}go(t,1)});history.replaceState({t:'home'},'')}catch(e){}
-function hdr(sc){const h=tab=='home',u=SY.on?`<button class="hbtn" onclick="syMenu()" aria-label="حسابي">${IC('user')}</button>`:'',st=`<button class="hbtn" onclick="goU('h_set')" aria-label="الإعدادات">${IC('gear')}</button>`;return`<div class="hb">${h?'':`<button class="hbtn" onclick="goU('home')" aria-label="الرئيسية">${IC('home')}</button>`}${u}<div class="ht">${h?'التاجر الحر':sc?(isHub(sc)&&tab!='h_'+sc.id?((sc.subs.find(x=>x[0]==tab)||SC0.find(x=>x.id==sc.id).subs.find(x=>x[0]==tab)||[])[1]||sc.t):sc.t):tab=='fnd'?'البحث':''}</div>${st}${tab=='fnd'||!syCan('fnd')?'':`<button class="hbtn" onclick="goU('fnd')" aria-label="بحث">${IC('search')}</button>`}</div>`}
+function hdr(sc){const h=tab=='home',hb=(on,a,l,ic,x)=>`<button class="hbtn${x||''}" onclick="${on}" aria-label="${l}"${a||''}>${IC(ic)}</button>`;
+ /* v82: يمين: الرئيسية، الحساب، البحث — الوسط: العنوان — يسار: الإعدادات ثم التحديث (أقصى اليسار) */
+ const R=[h?'':hb("goU('home')",'','الرئيسية','home'),SY.on?hb('syMenu()','','حسابي','user'):'',tab=='fnd'||!syCan('fnd')?'':hb("goU('fnd')",' id="h_fnd"','بحث','search')].filter(Boolean),
+  L=[hb("goU('h_set')",' id="h_set"','الإعدادات','gear'),hb('appRefresh()',' id="h_rf"'+(RFX?' disabled aria-busy="true"':''),'تحديث البيانات والنسخة','refresh',RFX?' spin':'')],n=R.length+L.length;
+ return`<div class="hb n${n}"><div class="hgr">${R.join('')}</div><div class="ht">${h?'التاجر الحر':HTTL[tab]?HTTL[tab]:sc?(isHub(sc)&&tab!='h_'+sc.id?((sc.subs.find(x=>x[0]==tab)||SC0.find(x=>x.id==sc.id).subs.find(x=>x[0]==tab)||[])[1]||sc.t):sc.t):tab=='fnd'?'البحث':''}</div><div class="hgl">${L.join('')}</div></div>`}
+/* v82: زر التحديث — مزامنة (رفع الطابور ثم السحب) + فحص نسخة جديدة؛ لا إعادة تحميل إلا بنسخة جديدة وبموافقة إن وُجدت كتابة غير محفوظة */
+/* v82: عنوان الشاشة الداخلية يختلف عن اسم صفها في القائمة */const HTTL={sti:'إضافة فاتورة'};
+let RFX=0;const RFOFF='لا يوجد اتصال، بياناتك محفوظة على جهازك وتتزامن عند عودة الاتصال',RFOK='أنت على آخر نسخة، والبيانات محدّثة',RFNEW='يوجد تحديث جديد. بياناتك الحالية غير محفوظة، هل تحفظ أولاً؟';
+const rfDirty=()=>{try{return dirtyForm()||(tab=='sls'&&SV.open&&SV.L.length>0)||(tab=='inv'&&S.draft&&S.draft.lines&&S.draft.lines.length>0)}catch(e){return false}};
+function rfSet(v){RFX=v;const b=$('h_rf');if(b){b.disabled=!!v;b.classList.toggle('spin',!!v);v?b.setAttribute('aria-busy','true'):b.removeAttribute('aria-busy')}}
+async function rfVer(){/* نص index.html من الخادم بلا كاش ⇒ رقم النسخة؛ null = تعذّر الفحص */
+ try{const r=await navigator.serviceWorker?.getRegistration?.();if(r)await r.update().catch(()=>{})}catch(e){}
+ try{const x=await fetch('index.html?rf='+Date.now(),{cache:'no-store'});if(!x.ok)return null;const m=(await x.text()).match(/const VER='([^']+)'/);return m?m[1]:null}catch(e){return null}}
+function rfReload(){try{location.reload()}catch(e){}}
+async function appRefresh(){if(RFX)return;rfSet(1);
+ try{if(!navigator.onLine)return toast(RFOFF);
+  if(SY.on){try{await syPull()}catch(e){}if(SY.off||!navigator.onLine)return toast(RFOFF)}
+  const v=await rfVer();if(v==null)return toast(navigator.onLine?RFOK:RFOFF);
+  if(v===VER)return toast(RFOK);
+  if(rfDirty())return ask(RFNEW,rfReload,{ok:'تحديث بدون حفظ',no:'نعم، أحفظ أولاً'});
+  rfReload()}
+ finally{rfSet(0)}}
 const homeExp=()=>S.stock.filter(b=>!b.x&&remB(b)>0.0001).filter(b=>{const l=lifeOf(b.item);return l&&l*864e5-(Date.now()-b.t)<=l*864e5/7}).length;
 // v74: أسماء إجمالي الرئيسية من نفس مصدر الكشوف (raNames) — يشمل من له سندات فقط
 function homeStats(){if(noBal())return{exp:homeExp()};const td=iso(new Date()),act=S.sales.filter(r=>!r.x),sh=raNames('shop'),of=raNames('off'),
@@ -559,7 +593,7 @@ function saveInv(){const D=S.draft;if(!D.lines.length)return toast('أضف أص�
  S.draft={d:D.d,t:D.t,shop:'',off:'',lines:[]};inv.forEach(g=>lg('add','فاتورة بيع '+g.n+' · '+g.shop+' · '+f(g.tot)+' ر.س'));LI={inv,offs,bt,d:D.d};save();render();toast('تم حفظ '+inv.length+(inv.length>1?' فواتير':' فاتورة'))}
 function pdfOffB(i){const o=LI.offs[i],L=S.sales.filter(r=>r.bt==LI.bt&&r.off==o.name&&!r.x);if(!L.length)return toast('لا توجد أصناف');const tot=L.reduce((a,r)=>a+r.q*r.b,0),rem=acc('off',o.name,'0',LI.d).rem;
  makePdf(mkDoc('فاتورة مشتريات','',LI.d,`<div style="margin-bottom:8px">المورد: <b>${esc(o.name)}</b></div>`+tbl(['الصنف','العدد','السعر '+SARH,'المبلغ '+SARH],mrgL(L,'b').map(r=>[esc(r.item),f(r.q),fp(r.b),f(r.q*r.b)]))+`<div style="margin-top:10px;font-size:16px">إجمالي الفاتورة: <b>${M(tot)}</b>${noBal()?'':`<br>إجمالي المتبقي لكم حتى تاريخ هذه الفاتورة: <b>${M(rem)}</b>`}</div>`),'purchases-'+o.name+'-'+LI.d)}
-const modeBar=()=>`<div class="seg" style="margin-bottom:10px"><button class="${S.draft.mode=='stock'?'':'on'}" onclick="setMode('direct')">فاتورة مباشرة</button><button class="${S.draft.mode=='stock'?'on':''}" onclick="setMode('stock')">إضافة فاتورة</button></div>`;
+const modeBar=()=>`<div class="seg" style="margin-bottom:10px"><button class="${S.draft.mode=='stock'?'':'on'}" onclick="setMode('direct')">فاتورة مباشرة</button><button class="${S.draft.mode=='stock'?'on':''}" onclick="setMode('stock')">إضافة مخزون</button></div>`;
 function setMode(m){S.draft.mode=m;LI=null;LS=null;tab=m=='stock'?'sti':'inv';save();render()}
 /* ===== المخزون: فاتورة مخزون (دخول دفعات) ===== */
 const bno=b=>'د-'+(b.no<0?tmpTxt(b.no):String(b.no).padStart(3,'0'));
@@ -734,7 +768,7 @@ function vStock(SD){const B=S.stock.filter(b=>SD?(b.x||(!(b.pp||b.pq)&&remB(b)<=
  return`${SD?SDH:`<h1>المخزون المتوفر</h1><small class="mut" style="display:block;margin:-4px 0 8px">${act.length} ${act.length==1?'دفعة متاحة':'دفعات متاحة'} · إجمالي العدد المتوفر ${f(tq)} · قيمتها ${M(val)}</small>${rsvAll()>0.0001?`<small style="display:block;margin:0 0 8px;color:var(--warn)">🔒 محجوز لمسودات فواتير غير معتمدة: ${f(rsvAll())}</small>`:''}${tn.length?`<h2 style="margin-top:4px">المتوفر حسب الصنف</h2><div class="card">${tn.map(n=>`<div class="li" onclick="QS='${esc(n).replace(/'/g,'')}';render();window.scrollTo(0,0)" style="cursor:pointer"><span>${esc(n)}</span><span style="text-align:left"><span class="mut" style="font-size:13px">العدد المتوفر</span> <b>${f(T[n].q)}</b><small class="mut" style="display:block">قيمتها ${M(T[n].v)}</small>${T[n].rs>0.0001?`<small style="display:block;color:var(--warn)">🔒 منها محجوز لمسودات ${f(T[n].rs)}</small>`:''}</span></div>`).join('')}</div>`:''}`}
  <input id="qs" type="search" placeholder="🔍 ابحث بالصنف" value="${esc(QS)}" oninput="QS=this.value;flt()" style="margin-bottom:10px">
  <div class="row" style="margin-bottom:10px"><div class="seg"><button class="${SO=='new'?'on':''}" onclick="SO='new';render()">الأحدث</button><button class="${SO=='old'?'on':''}" onclick="SO='old';render()">الأقدم</button></div></div>`+
- (names.length?names.map(n=>{const L=G[n].slice().sort(ord),rm=L.filter(b=>!b.x).reduce((a,b)=>a+remB(b),0),vv=L.filter(b=>!b.x).reduce((a,b)=>a+remB(b)*b.b,0);return`<h2 class="pr" data-n="${esc(n)}"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span>${esc(n)}</span><span class="mut" style="font-weight:400;font-size:14px">متبقي ${f(rm)} · ${M(vv)}</span></div></h2>`+L.slice(0,SXN[n]||10).map(card).join('')+(L.length>(SXN[n]||10)?`<button class="alt" onclick="SXN[${esc(JSON.stringify(n)).replace(/&quot;/g,'&quot;')}]=(SXN[${esc(JSON.stringify(n)).replace(/&quot;/g,'&quot;')}]||10)+10;render()">عرض المزيد (${L.length-(SXN[n]||10)})</button>`:'')}).join('')+`<div id="nores" class="card mut" style="display:none;text-align:center">ما فيه نتائج مطابقة.</div>`:'<div class="card">'+(SD?'لا توجد دفعات منتهية بعد.':'لا توجد دفعات متاحة. أنشئ <b onclick="go(\'sti\')" style="text-decoration:underline;cursor:pointer">إضافة فاتورة</b> لإدخال دفعة.')+'</div>')}
+ (names.length?names.map(n=>{const L=G[n].slice().sort(ord),rm=L.filter(b=>!b.x).reduce((a,b)=>a+remB(b),0),vv=L.filter(b=>!b.x).reduce((a,b)=>a+remB(b)*b.b,0);return`<h2 class="pr" data-n="${esc(n)}"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span>${esc(n)}</span><span class="mut" style="font-weight:400;font-size:14px">متبقي ${f(rm)} · ${M(vv)}</span></div></h2>`+L.slice(0,SXN[n]||10).map(card).join('')+(L.length>(SXN[n]||10)?`<button class="alt" onclick="SXN[${esc(JSON.stringify(n)).replace(/&quot;/g,'&quot;')}]=(SXN[${esc(JSON.stringify(n)).replace(/&quot;/g,'&quot;')}]||10)+10;render()">عرض المزيد (${L.length-(SXN[n]||10)})</button>`:'')}).join('')+`<div id="nores" class="card mut" style="display:none;text-align:center">ما فيه نتائج مطابقة.</div>`:'<div class="card">'+(SD?'لا توجد دفعات منتهية بعد.':'لا توجد دفعات متاحة. أنشئ <b onclick="go(\'sti\')" style="text-decoration:underline;cursor:pointer">إضافة مخزون</b> لإدخال دفعة.')+'</div>')}
 function editB(id){const b=S.stock.find(x=>x.id==id);if(!b||b.x)return;const e=$('m'),dt=new Date(b.t),hm=String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0');
  e.innerHTML=`<div class="card" style="text-align:right"><b>تعديل ${bno(b)} — ${esc(b.item)}</b><datalist id="dl_o">${S.offs.map(o=>`<option value="${esc(o)}">`).join('')}</datalist><div class="row"><div><label>التاريخ</label><input id="eb_d" type="date" value="${b.d}"></div><div><label>الوقت</label><input id="eb_t" type="time" value="${hm}"></div></div><label>المورد</label><input id="eb_o" list="dl_o" value="${esc(b.off)}"><div class="row"><div><label>العدد</label><input id="eb_q" type="text" inputmode="decimal" autocomplete="off" value="${b.q}"></div><div><label>سعر الشراء</label><input id="eb_b" type="text" inputmode="decimal" autocomplete="off" value="${b.b}"></div></div><div class="row"><button class="alt" onclick="$('m').style.display='none'">إلغاء</button><button onclick="saveB(${id})">حفظ</button></div></div>`;e.style.display='flex'}
 function saveB(id){const b=S.stock.find(x=>x.id==id),q=parseFloat($('eb_q').value),pr=parseFloat($('eb_b').value),d=$('eb_d').value,tm=$('eb_t').value,off=$('eb_o').value.trim();
@@ -1108,7 +1142,7 @@ function pinOk(ds){const ms=[...new Set(ds.filter(Boolean).map(d=>String(d).slic
 const mRange=m=>{const[y,mo]=m.split('-').map(Number);return[m+'-01',m+'-'+String(new Date(y,mo,0).getDate()).padStart(2,'0')]};
 function netOf(a,z){const p=S.sales.filter(r=>!r.x&&r.d>=a&&r.d<=z).reduce((s,r)=>s+r.q*(r.s-r.b),0),et=S.exp.filter(x=>!x.x&&x.d>=a&&x.d<=z).reduce((s,x)=>s+x.a,0);return rd(p-et-stData(a,z).dl)}
 function pendIn(pre){const G={};S.stock.filter(b=>!b.x&&(b.pp||b.pq)&&String(b.d).startsWith(pre)).forEach(b=>{G[b.pi]=1});return Object.keys(G)}
-function pendBlock(pre,what){const L=pendIn(pre);if(!L.length)return false;toast('لا يمكن '+what+': توجد فواتير مخزون ناقصة البيانات (م-'+L.slice(0,5).join('، م-')+(L.length>5?' …':'')+'). أكملها من «إضافة فاتورة ← مسودة الفواتير غير المكتملة».');return true}
+function pendBlock(pre,what){const L=pendIn(pre);if(!L.length)return false;toast('لا يمكن '+what+': توجد فواتير مخزون ناقصة البيانات (م-'+L.slice(0,5).join('، م-')+(L.length>5?' …':'')+'). أكملها من «إضافة مخزون ← مسودة الفواتير غير المكتملة».');return true}
 function pinMonth(m){if(pendBlock(m,'تثبيت الشهر '+m))return;const[a,z]=mRange(m);S.pins.push({m,t:Date.now(),net:netOf(a,z)});lg('other','تثبيت شهر '+m);save();render();toast('تم تثبيت '+m+' 🔒')}
 function unpinMonth(m){ask('فتح الشهر '+m+' للتعديل؟',()=>{S.pins=S.pins.filter(p=>p.m!=m);lg('other','فتح شهر '+m+' بعد تثبيته');save();render()})}
 const LKN={add:'إضافة',edit:'تعديل',cancel:'إلغاء',other:'أخرى'};
@@ -1489,10 +1523,30 @@ document.addEventListener('change',ev=>{try{const t=ev.target;if(t&&t.getAttribu
 function dirtyForm(){try{return fIn().some((e,i)=>String(e.value).trim()!==''&&e.value!==SNAP[fKey(e,i)])}catch(e){return false}}
 const h1x=(k,x)=>{try{const sec=SC.find(s=>s.id==SEC_OF[k]),lb=sec&&((sec.subs.find(s=>s[0]==k)||[])[1]);return x.replace(/<h1>([^<]*)<\/h1>/,(m,t)=>{t=t.trim();return(t==lb||(sec&&t==sec.t))?'':m})}catch(e){return x}};
 let IP=null;const isApp=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
-try{addEventListener('beforeinstallprompt',e=>{e.preventDefault();IP=e;instBtn()});addEventListener('appinstalled',()=>{IP=null;instBtn();toast('تم تثبيت التطبيق ✨')})}catch(e){}
-const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent);
-function instBtn(){let b=$('ib');const show=tab=='home'&&!isApp()&&(IP||isIOS());if(!show){if(b)b.remove();return}if(!b){b=document.createElement('button');b.id='ib';b.className='ibtn';b.onclick=instGo;b.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-left:6px"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>ثبّت التطبيق';document.body.appendChild(b)}}
-function instGo(){if(IP){IP.prompt();IP.userChoice.then(()=>{IP=null;instBtn()}).catch(()=>{});return}const ios=isIOS();mBox(`<b>تحميل التطبيق على جهازك</b><div style="font-size:15px;line-height:2;margin:8px 0">${ios?'١) اضغط زر المشاركة <b>⬆</b> أسفل المتصفح (Safari)<br>٢) اختر <b>إضافة إلى الشاشة الرئيسية</b><br>٣) اضغط <b>إضافة</b>':'١) افتح قائمة المتصفح <b>⋮</b><br>٢) اختر <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b><br>٣) أكّد الإضافة'}<br><span class="mut" style="font-size:13px">بعدها يظهر بأيقونته ويفتح بملء الشاشة ويعمل بدون إنترنت.</span></div><button class="alt" onclick="$('m').style.display='none'">حسنًا</button>`)}
+/* v82: ورقة تثبيت التطبيق من أسفل الشاشة (بدل الزر العائم) — أيفون سفاري: خطوات «إضافة إلى الشاشة الرئيسية»؛ أندرويد/كروم المكتب: beforeinstallprompt.
+   تظهر تلقائياً على الرئيسية فقط بعد الدخول، لا مع نافذة مفتوحة ولا إذا كان مثبّتاً؛ «لاحقاً»/✕ تسكتها 14 يوماً (tj_inst_snz)؛ appinstalled يخفيها نهائياً (tj_inst_done). */
+const INSZ=14*864e5,INSK='tj_inst_snz',INSD='tj_inst_done';let INSM=0,INST_T=0;
+const lsg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lss=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const isIOS=()=>{try{const u=navigator.userAgent;return/iphone|ipad|ipod/i.test(u)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1)}catch(e){return false}};
+const isIOSSafari=()=>{try{return isIOS()&&/safari/i.test(navigator.userAgent)&&!/crios|fxios|edgios|opios/i.test(navigator.userAgent)}catch(e){return false}};
+const instDone=()=>isApp()||lsg(INSD)=='1';
+const instCan=()=>!instDone()&&(!!IP||isIOSSafari());
+const instSnz=()=>{const t=+lsg(INSK)||0;return t&&Date.now()-t<INSZ};
+const shown=id=>{const e=$(id);return!!e&&getComputedStyle(e).display!='none'};
+try{addEventListener('beforeinstallprompt',e=>{e.preventDefault();IP=e;instBtn();if(tab=='h_set')render()});
+ addEventListener('appinstalled',()=>{IP=null;lss(INSD,'1');instHide();if(tab=='h_set')render();toast('تم تثبيت التطبيق ✨')})}catch(e){}
+function instHtml(){const ios=!IP&&isIOSSafari();return`<div class="ish"><button type="button" class="ix0" id="inst_x" onclick="instLater()" aria-label="إغلاق">✕</button>
+ <div class="ihd"><span class="iic">${IC('install')}</span><b id="inst_t">${ios?'للتثبيت على الأيفون':'تثبيت التطبيق'}</b></div>
+ <p class="mut">ثبّت التطبيق على شاشة جوالك ليفتح بضغطة واحدة بدون كتابة الرابط</p>
+ ${ios?`<ol id="inst_ios"><li>اضغط زر المشاركة <b aria-hidden="true">⬆</b> في شريط سفاري.</li><li>اختر «إضافة إلى الشاشة الرئيسية».</li><li>اضغط «إضافة» في الأعلى.</li></ol>`:`<button type="button" id="inst_go" onclick="instGo()">تثبيت التطبيق</button>`}
+ <button type="button" class="alt" id="inst_later" onclick="instLater()">لاحقاً</button></div>`}
+function instShow(man){if(instDone()||!instCan())return;let e=$('inst');if(!e){e=document.createElement('div');e.id='inst';e.setAttribute('role','dialog');e.setAttribute('aria-labelledby','inst_t');document.body.appendChild(e)}INSM=man?1:0;e.innerHTML=instHtml();e.style.display='block'}
+function instHide(){const e=$('inst');if(e)e.style.display='none'}
+function instLater(){lss(INSK,String(Date.now()));instHide()}
+function instMayShow(){return tab=='home'&&!instDone()&&instCan()&&!instSnz()&&!shown('au')&&!shown('m')&&!shown('cf')&&!shown('inst')}
+/* يُستدعى بعد كل رسم (postRender): يخفي الورقة التلقائية خارج الرئيسية، ويجدول ظهورها على الرئيسية */
+function instBtn(){const o=$('ib');if(o)o.remove();if(tab!='home'&&!INSM)instHide();if(instDone())return instHide();clearTimeout(INST_T);if(instMayShow())INST_T=setTimeout(()=>{if(instMayShow())instShow(0)},1200)}
+function instGo(){if(!IP)return;const p=IP;p.prompt();(p.userChoice||Promise.resolve({})).then(r=>{if(r&&r.outcome=='accepted'){lss(INSD,'1');instHide()}IP=null;if(!isIOSSafari())instHide()}).catch(()=>{})}
 function postRender(){try{instBtn();if(ENTRY.includes(tab))$('app').insertAdjacentHTML('beforeend','<div style="margin:14px 0 24px"><button class="alt" onclick="bk()">↩ رجوع</button></div>');snap()}catch(e){}}
 function leaveAsk(fn){const e=$('m');e.innerHTML=`<div class="card"><b>⚠️ لديك بيانات غير محفوظة</b><p class="mut">إذا خرجت الآن ستضيع الحقول المكتوبة.</p><div class="row"><button class="alt" onclick="$('m').style.display='none'">متابعة الكتابة</button><button id="lvok" style="background:var(--neg);color:#fff">خروج</button></div></div>`;e.style.display='flex';$('lvok').onclick=()=>{e.style.display='none';fn()}}
 function goU(t){if(t!=tab&&dirtyForm())return leaveAsk(()=>go(t));go(t)}
@@ -2115,20 +2169,32 @@ const AUDA={add:'إضافة',edit:'تعديل',cancel:'إلغاء',fixno:'تثب
 let AUD={rows:[],ppl:{}};
 function vAudit(){if(!SY.on||!['owner','accountant'].includes(SY.role))return'<h1>سجل التدقيق</h1><div class="card">للمالك والمحاسب فقط</div>';setTimeout(()=>syAudLoad(0),0);
  return`<h1>سجل التدقيق</h1><div class="card" id="aud_l">جاري التحميل...</div><button class="alt" id="aud_m" style="width:100%;display:none" onclick="syAudLoad(1)">عرض المزيد</button>`}
-function audWhat(t,ref){const id=String(ref),fd=a=>(a||[]).find(r=>String(r.id)==id);
- if(t=='sales'){const r=fd(S.sales);return r?'فاتورة '+ni(r.inv)+' · '+r.shop+' · '+r.item+' '+f(r.q)+' × '+fp(r.s):''}
- if(t=='vouchers'){const v=fd(S.vch);return v?vno(v)+' · '+v.w+' · '+f(v.a)+' ر.س':''}
- if(t=='stock'){const b=fd(S.stock);return b?bno(b)+' · م-'+ni(b.pi)+' · '+b.item+' · '+b.off:''}
- if(t=='journals'){const j=fd(S.jr);return j?jno(j)+' · '+j.note:''}
- if(t=='expenses'){const e=fd(S.exp);return e?(e.t||'')+' · '+f(e.a)+' ر.س':''}
- if(t=='damages'){const d=fd(S.dmg);return d?f(d.q)+(d.n?' · '+d.n:''):''}
- if(t=='orders'){const o=fd(S.ord);return o?o.shop+' · تسليم '+o.d+' · '+(o.L||[]).length+' صنف':''}
+/* v82: تفاصيل السطر لا تطبع undefined/null/NaN أبداً — أي حقل ناقص يُحذف من السطر */
+const audJ=(...a)=>a.filter(x=>x!=null&&x!==''&&!/^(undefined|null|NaN)$/.test(String(x).trim())&&!/(undefined|NaN)/.test(String(x))).join(' · ');
+const audN=v=>v==null||v===''||isNaN(+v)?'':f(+v),audP=v=>v==null||v===''||isNaN(+v)?'':fp(+v),audS=v=>v==null?'':String(v);
+function audWhat(t,ref){const id=String(ref),fd=a=>(a||[]).find(r=>String(r.id)==id),ok=v=>v!=null&&v!==''&&!isNaN(+v);
+ try{
+ if(t=='sales'){const r=fd(S.sales);return r?audJ(ok(r.inv)?'فاتورة '+ni(r.inv):'',audS(r.shop),audJ(audS(r.item),ok(r.q)&&ok(r.s)?audN(r.q)+' × '+audP(r.s):audN(r.q)).replace(' · ',' ')):''}
+ if(t=='vouchers'){const v=fd(S.vch);return v?audJ(ok(v.no)?vno(v):'',audS(v.w),ok(v.a)?audN(v.a)+' ر.س':''):''}
+ if(t=='stock'){const b=fd(S.stock);return b?audJ(ok(b.no)?bno(b):'',ok(b.pi)?'م-'+ni(b.pi):'',audS(b.item),audS(b.off)):''}
+ if(t=='journals'){const j=fd(S.jr);return j?audJ(ok(j.no)?jno(j):'',audS(j.note)):''}
+ if(t=='expenses'){const e=fd(S.exp);return e?audJ(audS(e.t),ok(e.a)?audN(e.a)+' ر.س':''):''}
+ if(t=='damages'){const d=fd(S.dmg);return d?audJ(audN(d.q),audS(d.n)):''}
+ if(t=='orders'){const o=fd(S.ord);if(!o)return'';
+  if(o.k=='tot')return audJ('إجمالي صنف',audS(o.item),audN(o.at));/* سجل «المتوفر الإجمالي» (v77): بلا عميل ولا أسطر */
+  return audJ(audS(o.shop),o.d?'تسليم '+o.d:'',Array.isArray(o.L)?o.L.length+' صنف':'')}
  if(t=='numbers')return({i:'فواتير البيع',q:'سندات القبض',s:'سندات الصرف',j:'القيود',d:'دفعات المخزون',p:'فواتير المشتريات'})[ref]||'';
+ }catch(e){}
  return''}
+/* v82: إيميل المالك لا يظهر للمحاسب في سجل التدقيق (إخفاء واجهة فقط — الخادم ما زال يرسل الملاحظة كاملة) */
+const AUDEM=/[^\s·@<>()]+@[^\s·@<>()]+\.[^\s·<>()]+/g;
+function audNote(r){let n=r&&r.note!=null?String(r.note):'';if(!n||/^(undefined|null|NaN)$/.test(n.trim()))return'';
+ if(SY.role=='accountant'&&r.tbl=='members'){const p=AUD.ppl[r.ref],own=(p&&p.role=='owner')||n.split(' · ').some(x=>/(^|\s|←\s?)مالك($|\s|←)/.test(x.trim()));if(own)n=n.replace(AUDEM,'المالك')}
+ return n}
 function audRow(r){const p=AUD.ppl[r.user_id],who=p?(p.display_name||'—')+' ('+(RN[p.role]||'')+')':r.action=='sub'?'إدارة المنصة':'مستخدم محذوف',
  at=(()=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(r.at)).replace(',','')}catch(e){return r.at}})(),
  w=audWhat(r.tbl,r.ref),cl=r.action=='cancel'?'neg':r.action=='add'?'pos':'';
- return`<div class="li" style="align-items:flex-start"><div><b class="${cl}">${esc(r.tbl=='orders'&&r.action=='cancel'?'حذف':AUDA[r.action]||r.action)}</b> · ${esc(AUDT[r.tbl]||r.tbl||'')}${w?`<small style="display:block">${esc(w)}</small>`:''}${r.note?`<small style="display:block">${esc(r.note)}</small>`:''}<small class="mut" style="display:block">👤 ${esc(who)}</small></div><small class="mut" dir="ltr" style="white-space:nowrap">${esc(at)}</small></div>`}
+ return`<div class="li" style="align-items:flex-start"><div><b class="${cl}">${esc(r.tbl=='orders'&&r.action=='cancel'?'حذف':AUDA[r.action]||r.action)}</b> · ${esc(AUDT[r.tbl]||r.tbl||'')}${w?`<small style="display:block">${esc(w)}</small>`:''}${audNote(r)?`<small style="display:block">${esc(audNote(r))}</small>`:''}<small class="mut" style="display:block">👤 ${esc(who)}</small></div><small class="mut" dir="ltr" style="white-space:nowrap">${esc(at)}</small></div>`}
 async function syAudLoad(more){const e=$('aud_l');if(!e)return;
  try{if(!more){AUD.rows=[];const L=await sbq('/rest/v1/rpc/audit_people',{m:'POST',b:{o:SY.org}});AUD.ppl={};(L||[]).forEach(m=>AUD.ppl[m.user_id]=m)}
   const last=AUD.rows.length?AUD.rows[AUD.rows.length-1].id:null;
