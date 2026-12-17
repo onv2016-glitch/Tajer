@@ -361,7 +361,7 @@ const ctInfo=()=>'النسخة: '+VER+' · المنشأة: '+ctOrg()+(ctId()!='�
 function ctCard(){return`<div class="hgh">الدعم</div><div class="card" id="cfg_ct"><a class="btnl" id="ct_wa" href="https://wa.me/966508436562?text=${esc(encodeURIComponent(ctMsg()))}" target="_blank" rel="noopener">💬 تواصل معنا</a><div class="cti"><small class="mut" id="ct_i">${esc(ctInfo())}</small><button class="sm alt" id="ct_cp" onclick="ctCopy()">نسخ</button></div></div>`}
 function ctCopy(){const t=ctInfo(),ok=()=>toast('تم النسخ ✓'),fb=()=>{try{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();ok()}catch(e){toast('انسخ يدوياً: '+t)}};try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}}
 async function cfgMem(){try{const L=await sbq('/rest/v1/rpc/list_members',{m:'POST',b:{o:SY.org}});if(Array.isArray(L)){SY.mem=L;const e=$('hs_sus');if(e)e.textContent=hsum('sus')}}catch(e){}}
-let LSUB={},PV=[];const VER='2026-12-15 · 82';
+let LSUB={},PV=[];const VER='2026-12-16 · 83';
 const CPR='<div class="cpr"><div>التاجر الحر • تطوير <a href="https://wa.me/966508436562" target="_blank" rel="noopener">عين للبرمجيات</a></div><div>© 2026 عين للبرمجيات — جميع الحقوق محفوظة</div></div>';
 let NVS=[],PBK=0,LEAVING=0;
 function go(t,nopush){/* v79: الروابط القديمة — «سجل الفواتير» (ilog) صار تحت «فاتورة بيع مباشرة»، و«فواتير البيع» للعرض فقط ⇒ «سجل فواتير المخزون» */if(t=='ilog'&&syCan('inv'))t='inv';if(t=='sls'&&!syCan('sls')&&syCan('slog'))t='slog';if(!syCan(t)){toast('غير متاح لحسابك');return}/* v81: «إضافة طلب» = طلبات العملاء والنموذج مفتوح، و«إضافة فاتورة بيع» تفتح النموذج */if(t=='ordn'){t='ord';if(ordCan()){OD.ed={shop:'',note:'',L:[ordL0()]};setTimeout(()=>{const e=$('of_s');if(e)e.focus()},60)}}if(t=='sls'&&!SV.open&&!roNow()){SV.open=1;svPersist()}/* v73: «البنك» نفس الشاشة المدمجة، والحركات على البنك */if(t=='bnk'){BXK='bank';t='box'}const t0=tab,sm=t0!=t&&SEC_OF[t0]&&SEC_OF[t0]==SEC_OF[t]&&!secHub(SEC_OF[t]);if(t!=tab&&!nopush&&!PBK&&!sm){NVS.push(tab);if(NVS.length>30)NVS.shift()}if(t!=tab){po=0;QS='';vp='';DQ='';DP='all';DYD=''}tab=t;sel=null;if(t=='rpn'&&pt!='month'){pt='month';po=0}if(t!='inv')LI=null;if(t!='sti')LS=null;const c=SEC_OF[t];if(c)LSUB[c]=t;render();try{if(!nopush){if(sm)history.replaceState({t},'');else history.pushState({t},'')}window.scrollTo(0,0)}catch(e){}}
@@ -1747,7 +1747,9 @@ function ordInv(id){const o=(S.ord||[]).find(z=>z.id==id);if(!o||!ordCan()||!syC
 
 /* ===== الحساب والمزامنة مع Supabase (تسجيل دخول + أدوار + قاعدة بيانات) ===== */
 // v78: رابط العودة من رسالة «نسيت كلمة المرور» — مكان واحد للضبط. فارغ = رابط التطبيق الحالي (يجب إضافته في Supabase → Auth → URL Configuration)
-const AU_BACK='';const auBack=()=>AU_BACK||(location.origin+location.pathname);
+const AU_BACK='';
+// v83: رسالة ما بعد التسجيل (عند تفعيل تأكيد البريد في Supabase)، ورابط التأكيد يعود لـ auBack() مثل الاسترجاع
+const SUOK='أرسلنا رسالة تأكيد إلى بريدك. افتحها وأكّد حسابك، وإن لم تصلك خلال دقيقة فتفقّد الرسائل غير المرغوبة (Spam / Junk).';const auBack=()=>AU_BACK||(location.origin+location.pathname);
 const SBC={url:window.__SBURL||'https://obvicsodrphqkvmqamgs.supabase.co',key:'sb_publishable_VvQQXVnEvpzF3fIr8IuTNw_8bazDvrE'};
 const SKEY='tj_sess',MKEY='tj_me',BKEY='tj_base',RN={owner:'المالك',dallal:'الموظف',accountant:'المحاسب'};
 const cj=o=>o===null||typeof o!='object'?JSON.stringify(o):Array.isArray(o)?'['+o.map(cj).join(',')+']':'{'+Object.keys(o).filter(k=>o[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+cj(o[k])).join(',')+'}';
@@ -1851,9 +1853,9 @@ function auLogin(mode,msg){mode=mode||'in';const su=mode=='up';
  ${su?'<small class="mut" style="display:block;margin-top:8px;line-height:1.7">إذا كنت موظفاً أو محاسباً: اطلب من المالك إضافتك من «المستخدمون»، وسيعطيك كلمة مرور مؤقتة تدخل بها.</small>':''}</div>`)}
 async function auGo(mode){const em=($('au_e').value||'').trim(),pw=$('au_p').value||'';if(!em||!pw)return auErr('اكتب الإيميل وكلمة المرور');if(mode=='up'&&pwBad(pw))return auErr(PWM);
  const b=$('au_b');b.disabled=true;b.textContent='...';auErr('');
- try{const j=await sbq(mode=='up'?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{m:'POST',anon:1,b:{email:em,password:pw}});
+ try{const j=await sbq(mode=='up'?'/auth/v1/signup?redirect_to='+encodeURIComponent(auBack()):'/auth/v1/token?grant_type=password',{m:'POST',anon:1,b:{email:em,password:pw}});
   try{localStorage.setItem('tj_em',em)}catch(e){}
-  if(!j||!j.access_token){b.disabled=false;b.textContent='إنشاء الحساب';return auLogin('in','تم إنشاء الحساب. أكّد بريدك من الرسالة المرسلة إليك ثم سجّل دخولك.')}
+  if(!j||!j.access_token){b.disabled=false;b.textContent='إنشاء الحساب';return auLogin('in',SUOK)}
   sessSet(j);await syAfterLogin(1)}
  catch(e){b.disabled=false;b.textContent=mode=='up'?'إنشاء الحساب':'دخول';auErr(syErr(e))}}
 function auNoOrg(){auShow(`${auBrand}<div class="card" style="text-align:right"><b>حسابك غير مرتبط بمنشأة</b>

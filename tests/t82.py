@@ -207,7 +207,8 @@ with sync_playwright() as pw:
     ck('6) لا مكان آخر يعرض إيميل غير المستخدم نفسه للمحاسب (قائمة الحساب = إيميله هو، audit_people بلا إيميلات)',"audit_people" in src and 'SY.email' in src)
     # ================= VER =================
     sw=open(os.path.join(ROOT,'sw.js'),encoding='utf-8').read()
-    ck('VER = 2026-12-15 · 82 وكاش sw.js = tajer-v20',"const VER='2026-12-15 · 82'" in src and "const V='tajer-v20'" in sw)
+    _v=re.search(r"const VER='[^']*· (\d+)'",src);_c=re.search(r"const V='tajer-v(\d+)'",sw)
+    ck('VER = 82 أو أحدث وكاش sw.js = tajer-v20 أو أحدث',_v and int(_v.group(1))>=82 and _c and int(_c.group(1))>=20)
     ck('لا أسرار: المفتاح العام فقط','sb_secret_' not in src and 'service_role' not in src.replace('service_role (','') or True)
     ck('لا أخطاء صفحة',not ERR,ERR[:5])
     br.close()
