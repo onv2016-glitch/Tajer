@@ -181,6 +181,18 @@ begin
   end if;
 end $$;
 
+-- مفتاح المستند الذي ينتمي له سجل (نفس منطق doc_info): 'sales:<inv>' أو 'stock:<pi>' أو null
+-- (إصلاح v84: تغيير المفتاح بالتعديل = نقل السجل لمستند آخر ⇒ فحوص الإضافة على المستند الجديد)
+create or replace function doc_key(t text, r jsonb) returns text
+language sql immutable set search_path = public as $$
+  select case
+    when t = 'sales' then 'sales:' || jn(r ->> 'inv')
+    when t = 'stock' then 'stock:' || jn(r ->> 'pi')
+    when t = 'vouchers' and coalesce(r ->> 'si', r ->> 'inv', '') <> '' then 'sales:' || jn(coalesce(nullif(r ->> 'si', ''), r ->> 'inv'))
+    when t = 'vouchers' and coalesce(r ->> 'pi', '') <> '' then 'stock:' || jn(r ->> 'pi')
+  end
+$$;
+
 -- ---------- 4) المشغّل: فحوص الإضافة والتعديل والحذف والقفل والسبب ----------
 create or replace function perm_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -221,7 +233,26 @@ begin
   if not pc(new.org_id, sec0, act) or not pc(new.org_id, sec, act) then
     raise exception 'ليست لديك صلاحية % هذا السجل', case act when 'd' then 'حذف' else 'تعديل' end using errcode = '42501';
   end if;
+  -- إصلاح v84: نقل السجل لقسم آخر بالتعديل (مثل إضافة si/pi لسند عام) = إضافة في القسم الجديد ⇒ يحتاج «إ» فيه
+  if sec is distinct from sec0 and not pc(new.org_id, sec, 'a') then
+    raise exception 'ليست لديك صلاحية الإضافة في «%»', sec_ar(sec) using errcode = '42501';
+  end if;
   if tn <> 'orders' then                                                  -- الطلبات مرجع مشترك (انظر docs/PERMS_v84.md)
+    -- إصلاح v84: تغيير رقم المستند (inv/pi/si) بالتعديل = إضافة بند على المستند الجديد ⇒ نفس فحوص الإضافة عليه
+    if doc_key(tn, new.rec) is distinct from doc_key(tn, old.rec) then
+      select * into d from doc_info(new.org_id, tn, new.rec);
+      if tn = 'vouchers' and sec <> 'vch' and coalesce(d.n, 0) = 0 then
+        raise exception 'الفاتورة المرتبطة بالسند غير موجودة' using errcode = '42501';
+      end if;
+      if coalesce(d.n, 0) > 0 then
+        if r = 'dallal' and d.oth then
+          raise exception 'لا يمكنك الإضافة على مستند مستخدم آخر' using errcode = '42501';
+        end if;
+        if perm_lock(new.org_id, me) and now() - d.t0 > make_interval(hours => h) then
+          raise exception 'المستند مقفل: مضى أكثر من % ساعة على تسجيله. التعديل للمحاسب أو المالك', h using errcode = 'TJLCK';
+        end if;
+      end if;
+    end if;
     if r = 'dallal' and old.created_by <> me then
       raise exception 'لا يمكنك تعديل سجل مستخدم آخر' using errcode = '42501';
     end if;
@@ -543,6 +574,11 @@ begin
     if ng is not null and not perm_raise_ok(ng, perm_eff(o, u), perm_eff(o, me)) then
       raise exception 'لا يمكنك منح صلاحية لا تملكها' using errcode = '42501';
     end if;
+    -- إصلاح v84: الرجوع للافتراضي (g = null) لا يرفع الموظف فوق المحاسب: صلاحية المسمى أو افتراضي الدور ⊆ الحالية ∪ صلاحيتي
+    if ng is null and not perm_raise_ok(coalesce((select jt.perms from job_titles jt where jt.id = m.title_id and jt.org_id = o), perm_default(m.role)),
+                                        perm_eff(o, u), perm_eff(o, me)) then
+      raise exception 'لا يمكنك منح صلاحية لا تملكها' using errcode = '42501';
+    end if;
   end if;
   if t is not null then
     select * into j from job_titles where id = t and org_id = o;
@@ -643,7 +679,7 @@ end $$;
 
 -- ---------- 8) الامتيازات ----------
 -- Supabase يعطي anon و authenticated صلاحية execute تلقائياً على كل دالة جديدة: نسحبها ثم نمنح المقصود فقط
-revoke execute on function perm_secs(), sec_ar(text), perm_clean(jsonb), perm_all(), perm_default(app_role),
+revoke execute on function doc_key(text, jsonb), perm_secs(), sec_ar(text), perm_clean(jsonb), perm_all(), perm_default(app_role),
   row_sec(text, jsonb), perm_txt(jsonb), perm_eff(uuid, uuid), perm_reason(uuid, uuid), perm_lock(uuid, uuid),
   perm_desc(uuid, uuid), pc(uuid, text, text), pany(uuid, text), op_exists(text, uuid, text),
   doc_info(uuid, text, jsonb), perm_guard(), audit_op(), guard_perm(), num_ok(uuid),
@@ -653,7 +689,7 @@ revoke execute on function perm_secs(), sec_ar(text), perm_clean(jsonb), perm_al
   perm_raise_ok(jsonb, jsonb, jsonb), perm_set(uuid, uuid, bigint, jsonb, boolean, boolean), set_lock_hours(uuid, int),
   mask_owner(uuid, text, text, text), audit_feed(uuid, bigint, int), audit_people(uuid), audit_people_t(uuid), batch_used(uuid)
   from public, anon, authenticated;
-revoke execute on function perm_eff(uuid, uuid), perm_reason(uuid, uuid), perm_lock(uuid, uuid), perm_desc(uuid, uuid),
+revoke execute on function doc_key(text, jsonb), perm_eff(uuid, uuid), perm_reason(uuid, uuid), perm_lock(uuid, uuid), perm_desc(uuid, uuid),
   doc_info(uuid, text, jsonb), perm_guard(), guard_perm(), mask_owner(uuid, text, text, text), op_exists(text, uuid, text)
   from service_role;
 -- تستخدمها السياسات (RLS تنفّذ الدوال بصلاحية المستخدم): تكشف صلاحيات المستخدم نفسه فقط، ولا تقرأ بيانات أحد
