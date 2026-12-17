@@ -193,6 +193,22 @@ language sql immutable set search_path = public as $$
   end
 $$;
 
+-- (إصلاح 2) شكل رقم المستند: غائب/null، أو عدد صحيح في JSON، أو نص أرقام قانوني (بلا مسافة ولا أس ولا أصفار بادئة)، ≤ 15 رقماً، والسالب
+-- للأرقام المؤقتة. أي شكل آخر (100.0، " 100"، "1e2"، "0x64"، مصفوفة، كائن، منطقي، نص فارغ) لا يفهمه jn() فيُفلت من فحوص المستند
+create or replace function doc_no_ok(v jsonb) returns boolean
+language sql immutable set search_path = public as $$
+  select v is null or jsonb_typeof(v) = 'null'
+      or (jsonb_typeof(v) = 'number' and v::text ~ '^-?[0-9]{1,15}$')
+      or (jsonb_typeof(v) = 'string' and (v #>> '{}') ~ '^-?(0|[1-9][0-9]{0,14})$')
+$$;
+-- حقول رقم المستند لكل جدول (نفس doc_key): صالحة في الجديد؟ عند التعديل يُفحص الحقل الذي تغيّر فقط (سجل قديم بشكل غريب لا يُمنع من تعديل غيره)
+create or replace function doc_nos_ok(t text, nw jsonb, od jsonb) returns boolean
+language sql immutable set search_path = public as $$
+  select coalesce(bool_and(doc_no_ok(nw -> f)), true)
+    from unnest(case t when 'sales' then array['inv'] when 'stock' then array['pi'] when 'vouchers' then array['si', 'inv', 'pi'] else array[]::text[] end) f
+   where od is null or (nw -> f) is distinct from (od -> f)
+$$;
+
 -- ---------- 4) المشغّل: فحوص الإضافة والتعديل والحذف والقفل والسبب ----------
 create or replace function perm_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -207,6 +223,9 @@ begin
   select lock_hours into h from orgs where id = new.org_id;
   if tg_op = 'INSERT' then
     if op_exists(tn, new.org_id, new.app_id) then return new; end if;   -- upsert لسجل موجود: فحوص التعديل تأتي بعده
+    if not doc_nos_ok(tn, new.rec, null) then
+      raise exception 'رقم المستند غير صالح' using errcode = '42501';
+    end if;
     if not pc(new.org_id, sec, 'a') then
       raise exception 'ليست لديك صلاحية الإضافة في «%»', sec_ar(sec) using errcode = '42501';
     end if;
@@ -228,6 +247,9 @@ begin
   end if;
   -- تعديل
   if new.rec = old.rec then return new; end if;
+  if not doc_nos_ok(tn, new.rec, old.rec) then
+    raise exception 'رقم المستند غير صالح' using errcode = '42501';
+  end if;
   act := case when new.x and not old.x then 'd' else 'e' end;
   sec0 := row_sec(tn, old.rec);
   if not pc(new.org_id, sec0, act) or not pc(new.org_id, sec, act) then
@@ -679,7 +701,7 @@ end $$;
 
 -- ---------- 8) الامتيازات ----------
 -- Supabase يعطي anon و authenticated صلاحية execute تلقائياً على كل دالة جديدة: نسحبها ثم نمنح المقصود فقط
-revoke execute on function doc_key(text, jsonb), perm_secs(), sec_ar(text), perm_clean(jsonb), perm_all(), perm_default(app_role),
+revoke execute on function doc_no_ok(jsonb), doc_nos_ok(text, jsonb, jsonb), doc_key(text, jsonb), perm_secs(), sec_ar(text), perm_clean(jsonb), perm_all(), perm_default(app_role),
   row_sec(text, jsonb), perm_txt(jsonb), perm_eff(uuid, uuid), perm_reason(uuid, uuid), perm_lock(uuid, uuid),
   perm_desc(uuid, uuid), pc(uuid, text, text), pany(uuid, text), op_exists(text, uuid, text),
   doc_info(uuid, text, jsonb), perm_guard(), audit_op(), guard_perm(), num_ok(uuid),
@@ -689,7 +711,7 @@ revoke execute on function doc_key(text, jsonb), perm_secs(), sec_ar(text), perm
   perm_raise_ok(jsonb, jsonb, jsonb), perm_set(uuid, uuid, bigint, jsonb, boolean, boolean), set_lock_hours(uuid, int),
   mask_owner(uuid, text, text, text), audit_feed(uuid, bigint, int), audit_people(uuid), audit_people_t(uuid), batch_used(uuid)
   from public, anon, authenticated;
-revoke execute on function doc_key(text, jsonb), perm_eff(uuid, uuid), perm_reason(uuid, uuid), perm_lock(uuid, uuid), perm_desc(uuid, uuid),
+revoke execute on function doc_no_ok(jsonb), doc_nos_ok(text, jsonb, jsonb), doc_key(text, jsonb), perm_eff(uuid, uuid), perm_reason(uuid, uuid), perm_lock(uuid, uuid), perm_desc(uuid, uuid),
   doc_info(uuid, text, jsonb), perm_guard(), guard_perm(), mask_owner(uuid, text, text, text), op_exists(text, uuid, text)
   from service_role;
 -- تستخدمها السياسات (RLS تنفّذ الدوال بصلاحية المستخدم): تكشف صلاحيات المستخدم نفسه فقط، ولا تقرأ بيانات أحد
