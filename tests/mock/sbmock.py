@@ -36,7 +36,7 @@ def unb64(s):
 def session(uid,email):
     return {'access_token':b64({'sub':uid,'email':email,'exp':time.time()+3600}),'refresh_token':'r.'+uid+'.'+uuid.uuid4().hex,'expires_in':3600,'token_type':'bearer','user':{'id':uid,'email':email}}
 # v78: روابط استعادة كلمة المرور (في الذاكرة): token → {uid,email,redirect,exp,used}، وآخر رابط لكل إيميل (للاختبار فقط)
-RECS={};LASTREC={};RECT={}
+RECS={};LASTREC={};RECT={};LASTSU={}
 def filt(params):
     w=[]
     ops={'eq':'=','neq':'<>','gt':'>','gte':'>=','lt':'<','lte':'<='}
@@ -80,6 +80,8 @@ class H(BaseHTTPRequestHandler):
             if ak not in(KEY,SVC): return self.out(401,{'message':'Invalid API key'})
             if u.path=='/mock/last_recover':
                 em=(dict(params).get('email') or '').lower(); return self.out(200,{'link':LASTREC.get(em)})
+            if u.path=='/mock/last_signup':  # v83: رابط العودة الذي أُرسل مع التسجيل (للاختبار فقط)
+                em=(dict(params).get('email') or '').lower(); return self.out(200,{'redirect_to':LASTSU.get(em)})
             if u.path=='/mock/expire_recover':
                 em=(dict(params).get('email') or '').lower()
                 if dict(params).get('reset'): RECT.pop(em,None)
@@ -171,6 +173,7 @@ class H(BaseHTTPRequestHandler):
             if ex: return self.out(422,{'code':'user_already_exists','msg':'User already registered'})
             uid=run("insert into auth.users(email) values (%s) returning id;"%q(em),role=None).split('\n')[0]
             self.setpw(uid,pw)
+            LASTSU[em]=qs.get('redirect_to')
             return self.out(200,session(uid,em))
         if p=='token':
             g=qs.get('grant_type')

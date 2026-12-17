@@ -1854,7 +1854,9 @@ function ordInv(id){const o=(S.ord||[]).find(z=>z.id==id);if(!o||!ordCan()||!syC
 
 /* ===== الحساب والمزامنة مع Supabase (تسجيل دخول + أدوار + قاعدة بيانات) ===== */
 // v78: رابط العودة من رسالة «نسيت كلمة المرور» — مكان واحد للضبط. فارغ = رابط التطبيق الحالي (يجب إضافته في Supabase → Auth → URL Configuration)
-const AU_BACK='';const auBack=()=>AU_BACK||(location.origin+location.pathname);
+const AU_BACK='';
+// v83: رسالة ما بعد التسجيل (عند تفعيل تأكيد البريد في Supabase)، ورابط التأكيد يعود لـ auBack() مثل الاسترجاع
+const SUOK='أرسلنا رسالة تأكيد إلى بريدك. افتحها وأكّد حسابك، وإن لم تصلك خلال دقيقة فتفقّد الرسائل غير المرغوبة (Spam / Junk).';const auBack=()=>AU_BACK||(location.origin+location.pathname);
 const SBC={url:window.__SBURL||'https://obvicsodrphqkvmqamgs.supabase.co',key:'sb_publishable_VvQQXVnEvpzF3fIr8IuTNw_8bazDvrE'};
 const SKEY='tj_sess',MKEY='tj_me',BKEY='tj_base',RN={owner:'المالك',dallal:'الموظف',accountant:'المحاسب'};
 const cj=o=>o===null||typeof o!='object'?JSON.stringify(o):Array.isArray(o)?'['+o.map(cj).join(',')+']':'{'+Object.keys(o).filter(k=>o[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+cj(o[k])).join(',')+'}';
@@ -1958,9 +1960,9 @@ function auLogin(mode,msg){mode=mode||'in';const su=mode=='up';
  ${su?'<small class="mut" style="display:block;margin-top:8px;line-height:1.7">إذا كنت موظفاً أو محاسباً: اطلب من المالك إضافتك من «المستخدمون»، وسيعطيك كلمة مرور مؤقتة تدخل بها.</small>':''}</div>`)}
 async function auGo(mode){const em=($('au_e').value||'').trim(),pw=$('au_p').value||'';if(!em||!pw)return auErr('اكتب الإيميل وكلمة المرور');if(mode=='up'&&pwBad(pw))return auErr(PWM);
  const b=$('au_b');b.disabled=true;b.textContent='...';auErr('');
- try{const j=await sbq(mode=='up'?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{m:'POST',anon:1,b:{email:em,password:pw}});
+ try{const j=await sbq(mode=='up'?'/auth/v1/signup?redirect_to='+encodeURIComponent(auBack()):'/auth/v1/token?grant_type=password',{m:'POST',anon:1,b:{email:em,password:pw}});
   try{localStorage.setItem('tj_em',em)}catch(e){}
-  if(!j||!j.access_token){b.disabled=false;b.textContent='إنشاء الحساب';return auLogin('in','تم إنشاء الحساب. أكّد بريدك من الرسالة المرسلة إليك ثم سجّل دخولك.')}
+  if(!j||!j.access_token){b.disabled=false;b.textContent='إنشاء الحساب';return auLogin('in',SUOK)}
   sessSet(j);await syAfterLogin(1)}
  catch(e){b.disabled=false;b.textContent=mode=='up'?'إنشاء الحساب':'دخول';auErr(syErr(e))}}
 function auNoOrg(){auShow(`${auBrand}<div class="card" style="text-align:right"><b>حسابك غير مرتبط بمنشأة</b>
