@@ -192,9 +192,14 @@ button.lnk,button.x,button.sm,.xi .ia button{min-height:var(--tap)}.xi .ia butto
 <script>
 /* v78: رابط استعادة كلمة المرور من Supabase يرجع إلى التطبيق بـ #access_token=…&type=recovery (أو #error=…).
    تُقرأ المفاتيح هنا قبل أي شيء آخر وتُمسح من شريط العنوان فوراً، وتبقى في الذاكرة فقط (RCV) — لا تُحفظ ولا تُسجَّل. */
-let RCV=null;function rcvRead(){try{const h=String(location.hash||'');if(!/(^#|&)(type=recovery|error=|error_code=)/.test(h))return 0;const P=new URLSearchParams(h.slice(1));
+let RCV=null;function rcvRead(){try{const h=String(location.hash||'');if(!/(^#|&)(type=recovery|type=email_change|message=|error=|error_code=)/.test(h))return 0;const P=new URLSearchParams(h.slice(1));
+ /* v86: رابطا تأكيد تغيير الإيميل يرجعان هنا أيضاً: الأول #message=… (نصف)، والثاني #access_token=…&type=email_change (اكتمل)،
+    والخطأ #error=… يُنسب لتغيير الإيميل إذا كان على الجهاز طلب تغيير أحدث من آخر طلب استعادة. لا يُعرض المفتاح ولا يُحفظ. */
+ let em=0;try{const c=JSON.parse(localStorage.getItem('tj_emc')||'null');em=!!c&&+c.at>(+localStorage.getItem('tj_rcv_t')||0)}catch(e){}
  if(P.get('type')=='recovery'&&P.get('access_token'))RCV={access:P.get('access_token'),exp:Date.now()+(+P.get('expires_in')||3600)*1000};
- else RCV={err:P.get('error_code')||P.get('error')||'invalid'};
+ else if(P.get('type')=='email_change'&&P.get('access_token'))RCV={emc:'done',access:P.get('access_token'),refresh:P.get('refresh_token')||'',ein:+P.get('expires_in')||3600};
+ else if(P.get('message')!=null&&!P.get('error')&&!P.get('error_code'))RCV={emc:'half'};
+ else RCV={err:P.get('error_code')||P.get('error')||'invalid',emc:em?'err':0};
  history.replaceState(null,'',location.pathname+location.search);return 1}catch(e){return 0}}
 rcvRead();
 // التطبيق مفتوح أصلاً في نفس التبويب: الرابط يغيّر # فقط بلا إعادة تحميل
@@ -462,7 +467,7 @@ const ctInfo=()=>'النسخة: '+VER+' · المنشأة: '+ctOrg()+(ctId()!='�
 function ctCard(){return`<div class="hgh">الدعم</div><div class="card" id="cfg_ct"><a class="btnl" id="ct_wa" href="https://wa.me/966508436562?text=${esc(encodeURIComponent(ctMsg()))}" target="_blank" rel="noopener">💬 تواصل معنا</a><div class="cti"><small class="mut" id="ct_i">${esc(ctInfo())}</small><button class="sm alt" id="ct_cp" onclick="ctCopy()">نسخ</button></div></div>`}
 function ctCopy(){const t=ctInfo(),ok=()=>toast('تم النسخ ✓'),fb=()=>{try{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();ok()}catch(e){toast('انسخ يدوياً: '+t)}};try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}}
 async function cfgMem(){try{const L=await sbq('/rest/v1/rpc/list_members',{m:'POST',b:{o:SY.org}});if(Array.isArray(L)){SY.mem=L;const e=$('hs_sus');if(e)e.textContent=hsum('sus')}}catch(e){}}
-let LSUB={},PV=[];const VER='2026-12-19 · 85';
+let LSUB={},PV=[];const VER='2026-12-19 · 86';
 const CPR='<div class="cpr"><div>التاجر الحر • تطوير <a href="https://wa.me/966508436562" target="_blank" rel="noopener">عين للبرمجيات</a></div><div>© 2026 عين للبرمجيات — جميع الحقوق محفوظة</div></div>';
 let NVS=[],PBK=0,LEAVING=0;
 function go(t,nopush){/* v79: الروابط القديمة — «سجل الفواتير» (ilog) صار تحت «فاتورة بيع مباشرة»، و«فواتير البيع» للعرض فقط ⇒ «سجل فواتير المخزون» */if(t=='ilog'&&syCan('inv'))t='inv';if(t=='sls'&&!syCan('sls')&&syCan('slog'))t='slog';if(!syCan(t)){toast('غير متاح لحسابك');return}/* v81: «إضافة طلب» = طلبات العملاء والنموذج مفتوح، و«إضافة فاتورة بيع» تفتح النموذج */if(t=='ordn'){t='ord';if(ordCan()){OD.ed={shop:'',note:'',L:[ordL0()]};setTimeout(()=>{const e=$('of_s');if(e)e.focus()},60)}}if(t=='sls'&&!SV.open&&!roNow()){SV.open=1;svPersist()}/* v73: «البنك» نفس الشاشة المدمجة، والحركات على البنك */if(t=='bnk'){BXK='bank';t='box'}const t0=tab,sm=t0!=t&&SEC_OF[t0]&&SEC_OF[t0]==SEC_OF[t]&&!secHub(SEC_OF[t]);if(t!=tab&&!nopush&&!PBK&&!sm){NVS.push(tab);if(NVS.length>30)NVS.shift()}if(t!=tab){po=0;QS='';vp='';DQ='';DP='all';DYD=''}tab=t;sel=null;if(t=='rpn'&&pt!='month'){pt='month';po=0}if(t!='inv')LI=null;if(t!='sti')LS=null;const c=SEC_OF[t];if(c)LSUB[c]=t;render();try{if(!nopush){if(sm)history.replaceState({t},'');else history.pushState({t},'')}window.scrollTo(0,0)}catch(e){}}
@@ -2126,6 +2131,65 @@ async function auPwGo(forced){const a=$('pw_1').value,b2=$('pw_2').value;auErr('
   toast('تم تغيير كلمة المرور ✓');SY.pwf=0;
   if(forced){auShow(auBrand+'<div class="card" style="text-align:center">جاري التحميل...</div>');await syAfterLogin()}else $('m').style.display='none'}
  catch(e){b.disabled=false;if(e&&e.auth)return auLogin('in',e.msg);auErr(syErr(e))}}
+/* ---------- v86: تغيير الإيميل (المالك لنفسه) ----------
+   «Secure email change» في Supabase: رابط للإيميل القديم وآخر للجديد، ولا يتغيّر قبل التأكيدين. نتحقق أولاً بكلمة المرور الحالية
+   (POST /auth/v1/token) ثم PUT /auth/v1/user?redirect_to=auBack() {email}. الرد محايد حتى لو الإيميل مستعمل (لا كشف حسابات).
+   «بانتظار التأكيد» = tj_emc {uid,to,at} محلياً (24 ساعة) — لا رابط ولا مفتاح يُحفظ. Supabase لا يسمح بسحب الرابطين بعد إرسالهما. */
+const EMK='tj_emc',EMNK='tj_emc_n',EMLIM=3,EMRE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+ EMSENT='أرسلنا رابط تأكيد إلى إيميلك القديم وآخر إلى الجديد، افتح الاثنين (قد تجدهما في الرسائل غير المرغوبة). لا يتغيّر إيميلك قبل التأكيدين.';
+const emcGet=()=>{try{const c=JSON.parse(localStorage.getItem(EMK)||'null');return c&&c.uid&&c.uid==(SY.uid||(SS&&SS.uid))&&Date.now()-(+c.at||0)<864e5&&typeof c.to=='string'?c:null}catch(e){return null}};
+const emHits=()=>{try{return(JSON.parse(localStorage.getItem(EMNK)||'[]')||[]).filter(t=>Date.now()-t<36e5)}catch(e){return[]}};
+const emCan=()=>SY.on&&SY.role=='owner'&&!SY.off;
+function emOpen(){$('m').style.display='none';if(!emCan())return toast('تغيير الإيميل للمالك فقط ومع الاتصال');const c=emcGet();
+ mBox(`<div id="em_c"><b>تغيير الإيميل</b><div class="mut" style="margin:6px 0;line-height:1.8">الإيميل الحالي: <span dir="ltr" id="em_cur">${esc(SY.email||'')}</span></div>
+ ${c?emPend(c):''}
+ <label>الإيميل الجديد</label><input id="em_1" type="email" inputmode="email" autocomplete="off" dir="ltr" style="text-align:left" maxlength="200">
+ <label>أعد كتابة الإيميل الجديد</label><input id="em_2" type="email" inputmode="email" autocomplete="off" dir="ltr" style="text-align:left" maxlength="200">
+ <label>كلمة المرور الحالية (للتحقق أنك صاحب الحساب)</label>${pwIn('em_p',`autocomplete="current-password" dir="ltr" style="text-align:left" onkeydown="if(event.key=='Enter')emGo()"`)}
+ <small class="mut" style="display:block;margin-top:6px;line-height:1.7">سيصلك رابط على الإيميل الحالي وآخر على الجديد. كلمة المرور والصلاحيات وبيانات المنشأة لا تتغيّر.</small>
+ <div id="aue" class="neg" style="display:none;margin:8px 0;font-size:14px"></div>
+ <button style="width:100%;margin-top:10px" id="em_b" onclick="emGo()">إرسال رابطي التأكيد</button>
+ <button class="alt" style="width:100%;margin-top:8px" onclick="$('m').style.display='none'">إغلاق</button></div>`)}
+const emPend=c=>`<div class="warn" id="em_pd" style="line-height:1.8">⏳ <b>بانتظار التأكيد</b>: <span dir="ltr">${esc(c.to)}</span><br><small>افتح الرابطين المرسلين إلى الإيميلين. إن لم تفتحهما يبقى إيميلك كما هو.</small><br><button class="alt sm" id="em_cx" onclick="emCancel()">إلغاء الطلب</button></div>`;
+async function emGo(){const a=($('em_1').value||'').trim().toLowerCase(),a2=($('em_2').value||'').trim().toLowerCase(),pw=$('em_p').value||'',cur=String((SS&&SS.email)||SY.email||'');auErr('');
+ if(!emCan())return auErr('تغيير الإيميل للمالك فقط ومع الاتصال');
+ if(!EMRE.test(a)||a.length>200)return auErr('الإيميل الجديد غير صحيح');
+ if(a!==a2)return auErr('الإيميلان غير متطابقين');
+ if(a==cur.toLowerCase())return auErr('هذا هو إيميلك الحالي');
+ if(!pw)return auErr('اكتب كلمة المرور الحالية');
+ const H=emHits();if(H.length>=EMLIM)return auErr('طلبات كثيرة لتغيير الإيميل، حاول بعد ساعة');
+ const b=$('em_b');b.disabled=true;b.textContent='...';
+ try{let j;try{j=await sbq('/auth/v1/token?grant_type=password',{m:'POST',anon:1,b:{email:cur,password:pw}})}
+  catch(e){if(e&&!e.offline&&e.st!=429&&(e.code=='invalid_credentials'||e.st==400))throw{own:'كلمة المرور الحالية غير صحيحة'};throw e}
+  if(!j||!j.access_token||!j.user||!SS||j.user.id!=SS.uid)throw{own:'تعذّر التحقق من الحساب'};
+  sessSet(j);
+  try{H.push(Date.now());localStorage.setItem(EMNK,JSON.stringify(H))}catch(e){}
+  try{await sbq('/auth/v1/user?redirect_to='+encodeURIComponent(auBack()),{m:'PUT',b:{email:a}})}
+  catch(e){if(!(e&&e.st==422&&(e.code=='email_exists'||/already/i.test(String(e.msg||'')))))throw e/* مستعمل: نفس الرد المحايد */}
+  const c={uid:SS.uid,to:a,at:Date.now()};try{localStorage.setItem(EMK,JSON.stringify(c))}catch(e){}
+  if(!$('em_c'))return;$('em_c').innerHTML=`<b>تغيير الإيميل</b><div class="pos" id="em_ok" style="margin:10px 0;line-height:1.9">${esc(EMSENT)}</div>${emPend(c)}<button style="width:100%;margin-top:8px" onclick="$('m').style.display='none'">تم</button>`}
+ catch(e){b.disabled=false;b.textContent='إرسال رابطي التأكيد';if(e&&e.own)return auErr(e.own);
+  if(e&&(e.code=='over_email_send_rate_limit'||e.code=='over_request_rate_limit'||e.st==429))return auErr('طلبات كثيرة، انتظر قليلاً ثم أعد المحاولة');
+  if(e&&e.code=='validation_failed')return auErr('الإيميل الجديد غير صحيح');auErr(syErr(e))}}
+function emCancel(){ask('لا يمكن سحب رابطي التأكيد بعد إرسالهما، لكن إيميلك لا يتغيّر ما لم تفتح الرابطين معاً، وتنتهي صلاحيتهما تلقائياً. هل تريد تأكيد إلغاء الطلب وإخفاء «بانتظار التأكيد»؟',()=>{try{localStorage.removeItem(EMK)}catch(e){}toast('أُلغي الطلب على هذا الجهاز');emOpen()},{ok:'إلغاء الطلب',no:'رجوع'})}
+// بعد اكتمال التغيير: الجلسة والعرض والإيميل المحفوظ لشاشة الدخول (tj_em) ونسخة الأوفلاين (tj_me) — لا شيء آخر يحفظ الإيميل على الجهاز
+function emAdopt(ne){SY.email=ne;try{if(SS){SS.email=ne;localStorage.setItem(SKEY,JSON.stringify(SS))}localStorage.setItem('tj_em',ne);localStorage.removeItem(EMK);
+ const m=JSON.parse(localStorage.getItem(MKEY)||'null');if(m&&SS&&m.uid==SS.uid){m.email=ne;localStorage.setItem(MKEY,JSON.stringify(m))}}catch(e){}}
+async function emSync(){const c=emcGet();if(!c||!SS||SY.off)return;try{const u=await sbq('/auth/v1/user');if(u&&u.id==SS.uid&&u.email&&String(u.email).toLowerCase()==c.to){emAdopt(String(u.email));toast('تم تغيير الإيميل ✓');if($('em_cur'))$('em_cur').textContent=u.email}}catch(e){}}
+async function emReturn(){const R=RCV;RCV=null;const back=`<button style="width:100%;margin-top:8px" onclick="SS?syBoot():auLogin('in')">متابعة</button>`;
+ const bad=()=>auShow(`${auBrand}<div class="card" style="text-align:right" id="au_emx"><b class="neg">رابط تأكيد الإيميل منتهٍ أو استُخدم من قبل</b>
+  <p class="mut" style="line-height:1.8">كل رابط يُستخدم مرة واحدة ولمدة محدودة. إذا أكملت التأكيدين من قبل فإيميلك تغيّر وادخل به، وإلا فاطلب التغيير من جديد من قائمة الحساب ← «تغيير الإيميل».</p>${back}</div>`);
+ if(R.emc=='half')return auShow(`${auBrand}<div class="card" style="text-align:right" id="au_emh"><b class="pos">تم تأكيد أحد الرابطين ✓</b>
+  <p class="mut" style="line-height:1.8">افتح الآن الرابط الآخر (المرسل إلى الإيميل الثاني) ليكتمل التغيير. لا يتغيّر إيميلك قبل التأكيدين.</p>${back}</div>`);
+ if(R.emc!='done')return bad();
+ auShow(auBrand+'<div class="card" style="text-align:center">جاري التحميل...</div>');
+ let u=null;try{u=await sbq('/auth/v1/user',{tok:R.access})}catch(e){if(e&&e.offline)return auShow(`${auBrand}<div class="card" style="text-align:right" id="au_emo"><b>لا يوجد اتصال بالإنترنت</b><p class="mut" style="line-height:1.8">إذا فتحت الرابطين فقد تغيّر إيميلك على الخادم. ادخل بالإيميل الجديد عند عودة الاتصال.</p>${back}</div>`)}
+ if(!u||!u.id||!u.email)return bad();const ne=String(u.email),mine=!!SS&&SS.uid==u.id;
+ if(mine){sessSet({access_token:R.access,refresh_token:R.refresh||SS.refresh,expires_in:R.ein,user:u});emAdopt(ne)}
+ else{try{await sbq('/auth/v1/logout?scope=local',{m:'POST',tok:R.access})}catch(e){}if(!SS)try{localStorage.setItem('tj_em',ne);localStorage.removeItem(EMK)}catch(e){}}
+ auShow(`${auBrand}<div class="card" style="text-align:right" id="au_emd"><b class="pos" style="font-size:18px">تم تغيير الإيميل ✓</b>
+  <p style="line-height:1.8">إيميلك الآن: <b dir="ltr" id="au_emn">${esc(ne)}</b></p><p class="mut" style="line-height:1.8">${mine?'استخدمه من الآن في الدخول. كلمة المرور كما هي.':'ادخل به من الآن بنفس كلمة المرور.'}</p>
+  <button style="width:100%;margin-top:8px" onclick="SS?syBoot():auLogin('in')">${mine||SS?'متابعة':'الدخول'}</button></div>`)}
 /* ---------- v78: نسيت كلمة المرور ----------
    الطلب: POST /auth/v1/recover برابط العودة auBack(). الرد للمستخدم محايد دائماً (لا يكشف هل الإيميل مسجّل)، ومهلة 60 ثانية بين الطلبات.
    العودة: RCV (من أول السكربت) ⇒ auReset: كلمة جديدة بنفس شروط كلمة المرور، تُرسل بمفتاح الرابط فقط (o.tok) ولا تمس جلسة الجهاز SS
@@ -2148,7 +2212,7 @@ async function auForgotGo(){const em=($('rc_e').value||'').trim().toLowerCase();
  catch(e){if(e&&e.offline){b.disabled=false;b.textContent='إرسال رابط الاستعادة';return auErr('لا يوجد اتصال بالإنترنت')}/* أي رد آخر (غير موجود/محاولات كثيرة) يبقى محايداً */}
  try{localStorage.setItem(RCK,String(Date.now()));localStorage.setItem('tj_em',em)}catch(e){}
  auForgot(RCOK)}
-function auReset(){if(!RCV)return SS?syBoot():auLogin('in');
+function auReset(){if(!RCV)return SS?syBoot():auLogin('in');if(RCV.emc)return emReturn();
  if(RCV.err||RCV.exp<Date.now()){RCV=null;return auShow(`${auBrand}<div class="card" style="text-align:right" id="au_rx"><b class="neg">رابط الاستعادة منتهٍ أو غير صالح</b>
   <p class="mut" style="line-height:1.8">الرابط يُستخدم مرة واحدة ولمدة محدودة. اطلب رابطاً جديداً وافتحه مباشرة.</p>
   <button style="width:100%" id="rx_new" onclick="auForgot()">طلب رابط جديد</button><button class="alt" style="width:100%;margin-top:8px" onclick="SS?syBoot():auLogin('in')">رجوع</button></div>`)}
@@ -2338,7 +2402,7 @@ async function syOut2(){try{if(SS)await fetch(SBC.url+'/auth/v1/logout',{method:
   const ids=new Set(isoKeys().map(k=>k.replace(/^(hisbat_org_|tj_base_org_|hisbat_log_org_)/,'')));ids.forEach(o=>{if(!isoPend(o))[ISO,ISOB,ISOL].forEach(k=>{try{localStorage.removeItem(k+o)}catch(e){}})})}
  location.reload()}
 
-function syMenu(){mBox(`<b>👤 ${esc(SY.name||SY.email)}</b><div class="mut" style="margin:6px 0;line-height:1.9">${RN[SY.role]||''}${SY.pm&&SY.pm.title?' · '+esc(SY.pm.title):''}<br><span dir="ltr">${esc(SY.email||'')}</span><br>${SY.orgName?esc(SY.orgName)+'<br>':''}<span id="sybar2">${SY.off?'<b class="neg">بدون اتصال</b>':'<span class="pos">متصل ✓</span>'}</span>${SY.role=='accountant'&&!pWrite()?'<br>حسابك للعرض فقط':''}</div>${(SY.orgs||[]).length>1||(SY.inv||[]).length?`<button class="alt" style="width:100%;margin-bottom:8px" onclick="syOrgSwitch()">${(SY.orgs||[]).length>1?'تبديل المنشأة':'الدعوات'}${(SY.inv||[]).length?' ('+SY.inv.length+' دعوة)':''}</button>`:''}${syCan('sus')?'<button class="alt" style="width:100%;margin-bottom:8px" onclick="$(\'m\').style.display=\'none\';goU(\'sus\')">المستخدمون</button>':''}${syCan('ssub')?'<button class="alt" style="width:100%;margin-bottom:8px" onclick="$(\'m\').style.display=\'none\';goU(\'ssub\')">الاشتراك</button>':''}${syCan('plt')?'<button class="alt" style="width:100%;margin-bottom:8px" onclick="$(\'m\').style.display=\'none\';goU(\'plt\')">لوحة المنصة</button>':''}${SY.off?'':'<button class="alt" style="width:100%;margin-bottom:8px" onclick="pwOpen()">تغيير كلمة المرور</button>'}<button class="alt" style="width:100%;margin-bottom:8px" onclick="$('m').style.display='none';syOut()">تسجيل الخروج</button><button style="width:100%" onclick="$('m').style.display='none'">إغلاق</button>`)}
+function syMenu(){if(emCan()&&emcGet())setTimeout(emSync,0);mBox(`<b>👤 ${esc(SY.name||SY.email)}</b><div class="mut" style="margin:6px 0;line-height:1.9">${RN[SY.role]||''}${SY.pm&&SY.pm.title?' · '+esc(SY.pm.title):''}<br><span dir="ltr">${esc(SY.email||'')}</span><br>${SY.orgName?esc(SY.orgName)+'<br>':''}<span id="sybar2">${SY.off?'<b class="neg">بدون اتصال</b>':'<span class="pos">متصل ✓</span>'}</span>${SY.role=='accountant'&&!pWrite()?'<br>حسابك للعرض فقط':''}${emCan()&&emcGet()?'<br><span id="sy_emp" class="neg">⏳ بانتظار تأكيد الإيميل الجديد</span>':''}</div>${(SY.orgs||[]).length>1||(SY.inv||[]).length?`<button class="alt" style="width:100%;margin-bottom:8px" onclick="syOrgSwitch()">${(SY.orgs||[]).length>1?'تبديل المنشأة':'الدعوات'}${(SY.inv||[]).length?' ('+SY.inv.length+' دعوة)':''}</button>`:''}${syCan('sus')?'<button class="alt" style="width:100%;margin-bottom:8px" onclick="$(\'m\').style.display=\'none\';goU(\'sus\')">المستخدمون</button>':''}${syCan('ssub')?'<button class="alt" style="width:100%;margin-bottom:8px" onclick="$(\'m\').style.display=\'none\';goU(\'ssub\')">الاشتراك</button>':''}${syCan('plt')?'<button class="alt" style="width:100%;margin-bottom:8px" onclick="$(\'m\').style.display=\'none\';goU(\'plt\')">لوحة المنصة</button>':''}${SY.off?'':'<button class="alt" style="width:100%;margin-bottom:8px" onclick="pwOpen()">تغيير كلمة المرور</button>'}${emCan()?'<button class="alt" id="sy_em" style="width:100%;margin-bottom:8px" onclick="emOpen()">تغيير الإيميل</button>':''}<button class="alt" style="width:100%;margin-bottom:8px" onclick="$('m').style.display='none';syOut()">تسجيل الخروج</button><button style="width:100%" onclick="$('m').style.display='none'">إغلاق</button>`)}
 
 /* ---------- سجل التدقيق (للمالك والمحاسب) ---------- */
 const AUDT={titles:'المسميات',orgs:'المنشأة',sales:'بيع',stock:'مخزون',vouchers:'سند',expenses:'مصروف',damages:'تالف',journals:'قيد',opening_bals:'رصيد افتتاحي',box_transfers:'تحويل صندوق',box_deposits:'إيداع/سحب',box_counts:'جرد صندوق',numbers:'ترقيم',subscription:'الاشتراك',members:'المستخدمون',orders:'طلب'};
@@ -2451,7 +2515,33 @@ function pltOrg(i){const o=PLT.orgs[i];if(!o)return;
  <div id="po_x" class="neg" style="display:none;margin:6px 0"></div>
  <button style="width:100%;margin-top:10px" onclick="pltSet(${i},'lifetime')">اجعله دائماً</button>
  <button style="width:100%;margin-top:8px;background:var(--neg);color:#fff" onclick="pltSet(${i},'stop')">إيقاف الآن (قراءة فقط)</button>
- <button class="alt" style="width:100%;margin-top:8px" onclick="$('m').style.display='none'">إغلاق</button>`)}
+ <div style="border-top:1px solid var(--br);margin-top:12px;padding-top:8px"><b>المالكون</b><div id="po_ow" style="margin-top:6px">جاري التحميل...</div></div>
+ <button class="alt" style="width:100%;margin-top:8px" onclick="$('m').style.display='none'">إغلاق</button>`);pltOwners(i)}
+/* v86: لوحة المنصة ← تغيير إيميل مالك (يدوياً لمن فقد بريده). الخادم: plt_org_owners (مدير المنصة فقط) ثم دالة tj-admin set_email
+   (فحص مدير المنصة داخل قاعدة البيانات + سجل sub_log بإيميلات مقنّعة). الرد محايد ولا يكشف هل الإيميل مستعمل لحساب آخر. */
+async function pltOwners(i){const o=PLT.orgs[i],box=$('po_ow');if(!o||!box)return;
+ try{const L=await sbq('/rest/v1/rpc/plt_org_owners',{m:'POST',b:{o:o.org_id}});PLT.ow=Array.isArray(L)?L:[];if(!$('po_ow'))return;
+  $('po_ow').innerHTML=PLT.ow.length?PLT.ow.map((x,j)=>`<div class="li" style="align-items:center"><div><b>${esc(x.display_name||'—')}</b>${x.founder?' <small class="mut">(المؤسس)</small>':''}<small dir="ltr" style="display:block;text-align:right">${esc(x.email||'')}</small></div><button class="alt sm" id="po_e${j}" onclick="pltEm(${i},${j})">تغيير الإيميل</button></div>`).join(''):'<span class="mut">لا يوجد مالك</span>'}
+ catch(e){if($('po_ow'))$('po_ow').innerHTML='<span class="neg">'+esc(syMiss(e)?'يحتاج تحديث الخادم (v86)':syErr(e))+'</span>'}}
+function pltEm(i,j){const o=PLT.orgs[i],w=(PLT.ow||[])[j];if(!o||!w)return;
+ mBox(`<div id="pe_c"><b>تغيير إيميل مالك «${esc(o.name)}»</b><div class="mut" style="margin:6px 0;line-height:1.8">${esc(w.display_name||'')}<br>الحالي: <span dir="ltr">${esc(w.email||'')}</span></div>
+ <label>الإيميل الجديد</label><input id="pe_1" type="email" inputmode="email" autocomplete="off" dir="ltr" style="text-align:left" maxlength="200">
+ <label>أعد كتابته</label><input id="pe_2" type="email" inputmode="email" autocomplete="off" dir="ltr" style="text-align:left" maxlength="200">
+ <small class="mut" style="display:block;margin-top:6px;line-height:1.7">يتغيّر إيميل الدخول فوراً بلا رسالة تأكيد. كلمة المرور والدور وبيانات المنشأة لا تتغيّر. تأكد من هوية صاحب الطلب أولاً.</small>
+ <div id="pe_x" class="neg" style="display:none;margin:6px 0"></div><div id="pe_ok" class="pos" style="display:none;margin:6px 0;line-height:1.8"></div>
+ <button style="width:100%;margin-top:10px" id="pe_b" onclick="pltEmGo(${i},${j})">تغيير الإيميل</button>
+ <button class="alt" style="width:100%;margin-top:8px" onclick="pltOrg(${i})">رجوع</button></div>`)}
+function pltEmGo(i,j){const o=PLT.orgs[i],w=(PLT.ow||[])[j],x=$('pe_x');if(!o||!w)return;x.style.display='none';
+ const a=($('pe_1').value||'').trim().toLowerCase(),a2=($('pe_2').value||'').trim().toLowerCase(),bad=m=>{x.textContent=m;x.style.display='block'};
+ if(!EMRE.test(a)||a.length>200)return bad('الإيميل الجديد غير صحيح');if(a!==a2)return bad('الإيميلان غير متطابقين');
+ if(a==String(w.email||'').toLowerCase())return bad('هذا هو إيميله الحالي');
+ const run=async()=>{mBox('<div class="mut" style="text-align:center">جاري التنفيذ...</div>');
+  try{const r=await syAdmin({action:'set_email',user:w.user_id,email:a});
+   mBox(`<div id="pe_res"><b>تغيير إيميل مالك «${esc(o.name)}»</b><div class="pos" id="pe_ok" style="margin:10px 0;line-height:1.8">${esc((r&&r.msg)||'تم ✓')}</div><button style="width:100%" onclick="pltOrg(${i})">رجوع للمنشأة</button></div>`)}
+  catch(e){pltEm(i,j);$('pe_1').value=a;$('pe_2').value=a;x2(syErr(e))}};
+ const x2=m=>{const z=$('pe_x');if(z){z.textContent=m;z.style.display='block'}else toast(m)};
+ ask('هل تريد تأكيد تغيير إيميل «'+esc(w.display_name||w.email||'')+'» إلى '+esc(a)+'؟',run)}
+
 async function pltSet(i,act){const o=PLT.orgs[i];if(!o)return;const x=$('po_x'),b={o:o.org_id,act};
  if(act=='extend'){const d=Math.floor(num('po_d'));if(!(d>=1&&d<=3660)){x.textContent='عدد الأيام من 1 إلى 3660';x.style.display='block';return}b.days=d}
  if(act=='until'){const u=$('po_u').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(u)){x.textContent='اختر التاريخ';x.style.display='block';return}b.until=u}

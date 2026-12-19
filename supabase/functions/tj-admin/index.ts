@@ -1,5 +1,5 @@
 // =====================================================================
-// التاجر الحر — دالة الخادم tj-admin (Supabase Edge Function) — النسخة 81
+// التاجر الحر — دالة الخادم tj-admin (Supabase Edge Function) — النسخة 86
 //
 // لماذا دالة على الخادم؟ إنشاء حساب بكلمة مرور مؤقتة وإعادة تعيين كلمة مرور مستخدم آخر يحتاجان
 // «مفتاح الخدمة» (service role / secret key). هذا المفتاح لا يوضع أبداً في التطبيق ولا في المستودع:
@@ -13,7 +13,8 @@
 // الطلبات (POST، مع Authorization: Bearer <رمز دخول المالك>):
 //   {action:"add",   org, email, name, role:"owner"|"dallal"|"accountant", password}
 //   {action:"reset", org, user, password}
-// الرد: {ok:true, msg} أو {ok:false, msg} — رسالة الإضافة واحدة سواء كان الإيميل مسجلاً أو لا.
+//   {action:"set_email", user, email}   ← v86: مدير المنصة فقط (الفحص في staff_email_check بقاعدة البيانات)
+// الرد: {ok:true, msg} أو {ok:false, msg} — رسالة الإضافة واحدة سواء كان الإيميل مسجلاً أو لا، ورسالة تغيير الإيميل كذلك.
 // =====================================================================
 
 const SB_URL = (Deno.env.get("SUPABASE_URL") || "").replace(/\/+$/, "");
@@ -44,7 +45,7 @@ function svc(): Record<string, string> {
 }
 
 // دالة قاعدة بيانات بمفتاح الخدمة (لا يستطيع أي مستخدم استدعاءها مباشرة)
-async function rpc(fn: string, args: Record<string, unknown>): Promise<unknown> {
+async function rpc(fn: string, args: Record<string, unknown>, ver = "v70"): Promise<unknown> {
   const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, { method: "POST", headers: svc(), body: JSON.stringify(args) });
   const t = await r.text();
   let j: any = null;
@@ -52,7 +53,7 @@ async function rpc(fn: string, args: Record<string, unknown>): Promise<unknown> 
   if (!r.ok) {
     const code = j && j.code;
     const msg = (j && (j.message || j.msg)) || "تعذر تنفيذ العملية";
-    if (code === "PGRST202" || r.status === 404) throw new Fail(500, "لم يُشغَّل تحديث قاعدة البيانات v70 بعد");
+    if (code === "PGRST202" || r.status === 404) throw new Fail(500, "لم يُشغَّل تحديث قاعدة البيانات " + ver + " بعد");
     throw new Fail(code === "42501" || r.status === 403 ? 403 : code === "TJPWD" ? 409 : 400, msg);
   }
   return j;
@@ -131,6 +132,30 @@ async function reset(caller: string, b: any) {
   return out(200, { ok: true, msg: k === "member" ? "تم تعيين كلمة مرور مؤقتة. أعطها للمستخدم، وسيُطلب منه تغييرها عند دخوله." : PEND_RESET });
 }
 
+// v86: مدير المنصة يغيّر إيميل مستخدم (مالك نسي إيميله الأساسي) بعد أن تحقق من هويته خارج التطبيق.
+// كل الصلاحيات في قاعدة البيانات: staff_email_check (مدير منصة؟ الهدف ليس مدير منصة آخر؟ الإيميل صالح وجديد؟ الحد 20/ساعة)
+// ثم التغيير في Supabase Auth بمفتاح الخدمة مع email_confirm:true (بلا رسالة تأكيد)، ثم staff_email_done (يتأكد ويسجّل في sub_log).
+// لا يمس كلمة المرور ولا الأدوار ولا بيانات المنشأة (كلها بـ user_id). الرد واحد سواء كان الإيميل مستعملاً لحساب آخر أو لا.
+const EMAIL_SENT = "تم تنفيذ الطلب. إذا كان الإيميل الجديد غير مستعمل لحساب آخر فقد صار إيميل الدخول لهذا المستخدم الآن (بلا رسالة تأكيد). راجع قائمة المالكين للتأكد.";
+async function setEmail(caller: string, b: any) {
+  const u = String(b.user || ""), email = String(b.email || "").trim().toLowerCase();
+  if (!UUID.test(u)) throw new Fail(400, "طلب غير صحيح");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 200) throw new Fail(400, "الإيميل غير صحيح");
+  const k: any = await rpc("staff_email_check", { caller, u, em: email }, "v86");
+  if (!k || k.s !== "ok") return out(200, { ok: true, msg: EMAIL_SENT });   // used: نفس الرد بلا أي تغيير
+  const r = await fetch(`${SB_URL}/auth/v1/admin/users/${encodeURIComponent(u)}`, {
+    method: "PUT", headers: svc(), body: JSON.stringify({ email, email_confirm: true }),
+  });
+  if (!r.ok) {
+    const j: any = await r.json().catch(() => ({}));
+    const c = String(j.error_code || j.code || ""), m = String(j.msg || j.message || "");
+    if (r.status === 422 && (c === "email_exists" || /already/i.test(m))) return out(200, { ok: true, msg: EMAIL_SENT });
+    throw new Fail(500, "تعذر تغيير الإيميل");
+  }
+  await rpc("staff_email_done", { caller, u, old: String(k.old || ""), em: email }, "v86");
+  return out(200, { ok: true, msg: EMAIL_SENT });
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
@@ -146,6 +171,7 @@ Deno.serve(async (req: Request) => {
     const b: any = await req.json().catch(() => ({}));
     if (b.action === "add") return await add(me.id, b);
     if (b.action === "reset") return await reset(me.id, b);
+    if (b.action === "set_email") return await setEmail(me.id, b);
     throw new Fail(400, "طلب غير معروف");
   } catch (e) {
     if (e instanceof Fail) return out(e.st, { ok: false, msg: e.message });

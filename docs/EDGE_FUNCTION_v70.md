@@ -71,3 +71,4 @@
 - `reset`: `staff_reset_check` (مالك المنشأة؛ لا المؤسس؛ لا مالكاً إلا من المؤسس؛ لا عضواً في منشأة أخرى؛ لا مدير المنصة) ← تغيير الكلمة ← `staff_reset_done` (كلمة مؤقتة + سطر تدقيق).
   دعوة معلّقة لحساب مسجّل من قبل لا تُمس، والرد مثل الحساب الجديد (حتى لا يُكشف من هو مسجّل).
 - دوال `staff_*` لا يستطيع أي مستخدم استدعاءها (execute لـ `service_role` فقط، وترفض أي جلسة مستخدم).
+- **v86:** `set_email` (مدير المنصة فقط): `staff_email_check` ← `PUT /auth/v1/admin/users/{id}` `{email, email_confirm:true}` ← `staff_email_done`. التفاصيل وخطوات النشر في `docs/EMAIL_CHANGE_v86.md` (شغّل `supabase_patch_v86.sql` قبل نشر الدالة).

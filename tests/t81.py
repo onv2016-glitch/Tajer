@@ -240,7 +240,7 @@ with sync_playwright() as pw:
     ck('VER للإصدار 81 أو أحدث وكاش sw.js tajer-v19 أو أحدث',_v and int(_v.group(1))>=81 and _c and int(_c.group(1))>=19)
     # ================= 8) tj-admin: الكود =================
     fn=open(os.path.join(ROOT,'supabase/functions/tj-admin/index.ts'),encoding='utf-8').read()
-    ck('8) tj-admin: النسخة 81 وقاعدة التطبيق نفسها ورسالتها',"النسخة 81" in fn and r"/^[\x20-\x7E]{8,72}$/" in fn and '/[A-Za-z]/' in fn and '/[0-9]/' in fn and 'كلمة المرور بحروف وأرقام إنجليزية فقط (8 أحرف على الأقل)' in fn)
+    ck('8) tj-admin: النسخة 81 أو أحدث وقاعدة التطبيق نفسها ورسالتها',int((re.search(r"النسخة (\d+)",fn) or [0,0])[1])>=81 and r"/^[\x20-\x7E]{8,72}$/" in fn and '/[A-Za-z]/' in fn and '/[0-9]/' in fn and 'كلمة المرور بحروف وأرقام إنجليزية فقط (8 أحرف على الأقل)' in fn)
     ck('8) tj-admin: الفحص في الإضافة وإعادة التعيين، والمفتاح الخدمي من البيئة فقط',fn.count('checkPw(pw)')==2 and 'Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")' in fn and 'sb_secret_' not in re.sub(r'//.*','',fn) and not re.search(r'eyJ[A-Za-z0-9_-]{20,}',fn))
     # ================= (ب) 8) tj-admin على المحاكي =================
     if NOSRV:print('SKIP (ب)')

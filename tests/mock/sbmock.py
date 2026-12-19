@@ -37,6 +37,9 @@ def session(uid,email):
     return {'access_token':b64({'sub':uid,'email':email,'exp':time.time()+3600}),'refresh_token':'r.'+uid+'.'+uuid.uuid4().hex,'expires_in':3600,'token_type':'bearer','user':{'id':uid,'email':email}}
 # v78: روابط استعادة كلمة المرور (في الذاكرة): token → {uid,email,redirect,exp,used}، وآخر رابط لكل إيميل (للاختبار فقط)
 RECS={};LASTREC={};RECT={};LASTSU={}
+# v86: تغيير الإيميل الآمن (Secure email change) كما في Supabase: رابط للقديم وآخر للجديد، ولا يتغيّر إلا بالاثنين.
+# EMC[uid]={'new','toks':{tok:'old'|'new'},'conf':set(),'redirect','exp'} ، EMCT[tok]=uid ، LASTEMC[uid]={'old':link,'new':link} (للاختبار فقط)
+EMC={};EMCT={};LASTEMC={};EMCRT={}
 def filt(params):
     w=[]
     ops={'eq':'=','neq':'<>','gt':'>','gte':'>=','lt':'<','lte':'<='}
@@ -82,6 +85,12 @@ class H(BaseHTTPRequestHandler):
                 em=(dict(params).get('email') or '').lower(); return self.out(200,{'link':LASTREC.get(em)})
             if u.path=='/mock/last_signup':  # v83: رابط العودة الذي أُرسل مع التسجيل (للاختبار فقط)
                 em=(dict(params).get('email') or '').lower(); return self.out(200,{'redirect_to':LASTSU.get(em)})
+            if u.path=='/mock/last_emc':   # v86: آخر رابطي تغيير الإيميل لمستخدم (للاختبار فقط)
+                uid=dict(params).get('uid') or ''; return self.out(200,LASTEMC.get(uid) or {})
+            if u.path=='/mock/expire_emc':
+                uid=dict(params).get('uid') or ''
+                if uid in EMC: EMC[uid]['exp']=0
+                EMCRT.pop(uid,None); return self.out(200,{})
             if u.path=='/mock/expire_recover':
                 em=(dict(params).get('email') or '').lower()
                 if dict(params).get('reset'): RECT.pop(em,None)
@@ -114,12 +123,28 @@ class H(BaseHTTPRequestHandler):
         run("insert into mock.pw(uid,pw) values (%s,%s) on conflict (uid) do update set pw=excluded.pw"%(q(uid),q(pw)),role=None)
         run("update auth.users set encrypted_password=%s where id=%s"%(q(pwhash(pw)),q(uid)),role=None)
     def verify(self,qs):
+        if qs.get('type')=='email_change': return self.verify_emc(qs)
         t=qs.get('token') or '';r=RECS.get(t);back=qs.get('redirect_to') or (r and r['redirect']) or 'http://127.0.0.1:8099/index.html'
         if qs.get('type')!='recovery' or not r or r['used'] or r['exp']<time.time():
             loc=back+'#error=access_denied&error_code=otp_expired&error_description='+urllib.parse.quote('Email link is invalid or has expired')
         else:
             r['used']=True;ss=session(r['uid'],r['email'])
             loc=back+'#access_token=%s&expires_at=%d&expires_in=3600&refresh_token=%s&token_type=bearer&type=recovery'%(ss['access_token'],int(time.time())+3600,ss['refresh_token'])
+        self.send_response(303);self.send_header('Location',loc);self.send_header('Content-Length','0');self.end_headers()
+    def verify_emc(self,qs):
+        t=qs.get('token') or '';uid=EMCT.get(t);c=EMC.get(uid) if uid else None
+        back=qs.get('redirect_to') or (c and c['redirect']) or 'http://127.0.0.1:8099/index.html'
+        if not c or t not in c['toks'] or c['toks'][t] in c['conf'] or c['exp']<time.time():
+            loc=back+'#error=access_denied&error_code=otp_expired&error_description='+urllib.parse.quote('Email link is invalid or has expired')
+        else:
+            c['conf'].add(c['toks'][t])
+            if len(c['conf'])<2:
+                loc=back+'#message='+urllib.parse.quote_plus('Confirmation link accepted. Please proceed to confirm link sent to the other email')
+            else:
+                run("update auth.users set email=%s where id=%s"%(q(c['new']),q(uid)),role=None)
+                for k in list(c['toks']): EMCT.pop(k,None)
+                EMC.pop(uid,None);ss=session(uid,c['new'])
+                loc=back+'#access_token=%s&expires_at=%d&expires_in=3600&refresh_token=%s&token_type=bearer&type=email_change'%(ss['access_token'],int(time.time())+3600,ss['refresh_token'])
         self.send_response(303);self.send_header('Location',loc);self.send_header('Content-Length','0');self.end_headers()
     def auth(self,m,p,qs):
         if p=='logout': return self.out(204)
@@ -139,12 +164,29 @@ class H(BaseHTTPRequestHandler):
             if role!='authenticated': return self.out(401,{'code':401,'error_code':'bad_jwt','msg':'invalid JWT'})
             em=run("select email from auth.users where id=%s"%q(uid),role=None)
             if not em: return self.out(404,{'code':404,'error_code':'user_not_found','msg':'User not found'})
+            if m=='PUT' and 'email' in b and 'password' not in b:
+                ne=(b.get('email') or '').strip().lower()
+                if '@' not in ne: return self.out(400,{'code':400,'error_code':'validation_failed','msg':'Unable to validate email address: invalid format'})
+                if ne==em.lower(): return self.out(200,{'id':uid,'email':em,'aud':'authenticated','role':'authenticated'})
+                if uid in EMCRT and time.time()-EMCRT[uid]<60: return self.out(429,{'code':429,'error_code':'over_email_send_rate_limit','msg':'For security purposes, you can only request this after 60 seconds.'})
+                if run("select 1 from auth.users where lower(email)=%s and id<>%s"%(q(ne),q(uid)),role=None): return self.out(422,{'code':422,'error_code':'email_exists','msg':'A user with this email address has already been registered'})
+                EMCRT[uid]=time.time()
+                old=EMC.get(uid)
+                if old:
+                    for k in list(old['toks']): EMCT.pop(k,None)
+                to,tn=uuid.uuid4().hex,uuid.uuid4().hex
+                EMC[uid]={'new':ne,'toks':{to:'old',tn:'new'},'conf':set(),'redirect':qs.get('redirect_to') or '','exp':time.time()+3600}
+                EMCT[to]=uid;EMCT[tn]=uid
+                rt=urllib.parse.quote(qs.get('redirect_to') or '',safe='')
+                LASTEMC[uid]={'old':'http://127.0.0.1:%s/auth/v1/verify?token=%s&type=email_change&redirect_to=%s'%(PORT,to,rt),'new':'http://127.0.0.1:%s/auth/v1/verify?token=%s&type=email_change&redirect_to=%s'%(PORT,tn,rt),'redirect_to':qs.get('redirect_to')}
+                return self.out(200,{'id':uid,'email':em,'new_email':ne,'email_change_sent_at':time.strftime('%Y-%m-%dT%H:%M:%SZ'),'aud':'authenticated','role':'authenticated'})
             if m=='PUT':
                 pw=b.get('password') or ''
                 if len(pw)<6: return self.out(422,{'code':422,'error_code':'weak_password','msg':'Password should be at least 6 characters.'})
                 if run("select 1 from mock.pw where uid=%s and pw=%s"%(q(uid),q(pw)),role=None): return self.out(422,{'code':422,'error_code':'same_password','msg':'New password should be different from the old password.'})
                 self.setpw(uid,pw)
-            return self.out(200,{'id':uid,'email':em,'aud':'authenticated','role':'authenticated'})
+            c=EMC.get(uid);x={'new_email':c['new']} if c and c['exp']>time.time() else {}
+            return self.out(200,dict({'id':uid,'email':em,'aud':'authenticated','role':'authenticated'},**x))
         if p.startswith('admin/'):
             if not self.svc: return self.out(403,{'code':403,'error_code':'not_admin','msg':'User not allowed'})
             if p=='admin/users' and m=='POST':
@@ -159,6 +201,12 @@ class H(BaseHTTPRequestHandler):
             if mm and m=='PUT':
                 uid=mm.group(1); em=run("select email from auth.users where id=%s"%q(uid),role=None)
                 if not em: return self.out(404,{'code':404,'error_code':'user_not_found','msg':'User not found'})
+                if 'email' in b:   # v86: تغيير إيميل من الخادم (email_confirm) بلا رسائل
+                    ne=(b.get('email') or '').strip().lower()
+                    if '@' not in ne: return self.out(400,{'code':400,'error_code':'validation_failed','msg':'Unable to validate email address: invalid format'})
+                    if run("select 1 from auth.users where lower(email)=%s and id<>%s"%(q(ne),q(uid)),role=None): return self.out(422,{'code':422,'error_code':'email_exists','msg':'A user with this email address has already been registered'})
+                    run("update auth.users set email=%s where id=%s"%(q(ne),q(uid)),role=None)
+                    return self.out(200,{'id':uid,'email':ne,'email_confirmed_at':time.strftime('%Y-%m-%dT%H:%M:%SZ')})
                 pw=b.get('password') or ''
                 if len(pw)<6: return self.out(422,{'code':422,'error_code':'weak_password','msg':'Password should be at least 6 characters.'})
                 self.setpw(uid,pw); return self.out(200,{'id':uid,'email':em})
