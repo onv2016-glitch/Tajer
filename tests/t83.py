@@ -66,7 +66,8 @@ with sync_playwright() as pw:
     ck('2) الرسالة ثابتة في الكود (SUOK) ولا تأخذ نصاً من رد الخادم',"const SUOK='"+MSG+"'" in src and "return auLogin('in',SUOK)" in src)
     ck('2) النص القديم حُذف','تم إنشاء الحساب. أكّد بريدك' not in src)
     ck('لا أسرار: لا service_role ولا sb_secret في index.html','sb_secret_' not in src and 'service_role' not in src)
-    ck("VER = 2026-12-16 · 83 وكاش sw.js = tajer-v21","const VER='2026-12-16 · 83'" in src and "const V='tajer-v21'" in sw)
+    _v=re.search(r"const VER='[^']*· (\d+)'",src);_c=re.search(r"const V='tajer-v(\d+)'",sw)
+    ck("VER = 83 أو أحدث وكاش sw.js = tajer-v21 أو أحدث",_v and int(_v.group(1))>=83 and _c and int(_c.group(1))>=21)
     # ---------- (ب) المحاكي ----------
     if not NOSRV:
         c,p=newp(br,sb=SB);p.goto(URL);p.wait_for_timeout(500)
