@@ -147,6 +147,7 @@ nav.nb1{padding:8px 10px 10px}nav .nback{flex:0 0 auto;border-radius:12px;paddin
 .svh{display:grid;grid-template-columns:1fr 104px;gap:10px;align-items:end}.svh input{margin-bottom:0}
 .svdr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 4px}.svdr input{max-width:200px;margin:0}
 .svqr{display:flex;align-items:center;gap:8px;margin:6px 0 2px}.svqr>.chips{flex:1 1 auto;min-width:0;margin:0;padding:2px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible}.svqr>.chips .chip{min-width:0;overflow:hidden;text-overflow:ellipsis;padding:4px 4px;font-size:12.5px;min-height:44px}.svqr .svdr{flex:0 0 auto;margin:0;flex-direction:column;align-items:flex-end;gap:2px}.svqr .svdr .lnk{font-size:12.5px;white-space:normal;max-width:58px;text-align:center;line-height:1.3;min-height:44px}
+#tr_cnt{font-size:13px;margin:0 0 10px;padding:8px 12px;border-radius:12px;background:var(--in);color:var(--mut);line-height:1.7}#tr_cnt .wrn{color:#b7791f;font-weight:700}#tr_cnt .neg{font-weight:700}#tr_bn .btnl,#tr_blk .btnl{margin-top:8px}
 button.lnk{background:none;border:0;box-shadow:none;padding:4px 0;margin:0;width:auto;color:var(--pri);font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px}button.lnk.neg{color:var(--neg)}
 .bx2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}.bx2 .card{margin:0;padding:12px 10px;text-align:center;min-width:0}.bxn{display:block;font-size:17px}.bxv{font-size:clamp(17px,5.4vw,24px);font-weight:800;margin:2px 0;overflow-wrap:anywhere}
 .bxb{display:flex;flex-direction:column;gap:6px;margin-top:10px}.bxb button{margin:0;padding:9px 4px;font-size:13.5px;width:100%}
@@ -467,7 +468,7 @@ const ctInfo=()=>'النسخة: '+VER+' · المنشأة: '+ctOrg()+(ctId()!='�
 function ctCard(){return`<div class="hgh">الدعم</div><div class="card" id="cfg_ct"><a class="btnl" id="ct_wa" href="https://wa.me/966508436562?text=${esc(encodeURIComponent(ctMsg()))}" target="_blank" rel="noopener">💬 تواصل معنا</a><div class="cti"><small class="mut" id="ct_i">${esc(ctInfo())}</small><button class="sm alt" id="ct_cp" onclick="ctCopy()">نسخ</button></div></div>`}
 function ctCopy(){const t=ctInfo(),ok=()=>toast('تم النسخ ✓'),fb=()=>{try{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();ok()}catch(e){toast('انسخ يدوياً: '+t)}};try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}}
 async function cfgMem(){try{const L=await sbq('/rest/v1/rpc/list_members',{m:'POST',b:{o:SY.org}});if(Array.isArray(L)){SY.mem=L;const e=$('hs_sus');if(e)e.textContent=hsum('sus')}}catch(e){}}
-let LSUB={},PV=[];const VER='2026-12-19 · 86';
+let LSUB={},PV=[];const VER='2026-12-19 · 87';
 const CPR='<div class="cpr"><div>التاجر الحر • تطوير <a href="https://wa.me/966508436562" target="_blank" rel="noopener">عين للبرمجيات</a></div><div>© 2026 عين للبرمجيات — جميع الحقوق محفوظة</div></div>';
 let NVS=[],PBK=0,LEAVING=0;
 function go(t,nopush){/* v79: الروابط القديمة — «سجل الفواتير» (ilog) صار تحت «فاتورة بيع مباشرة»، و«فواتير البيع» للعرض فقط ⇒ «سجل فواتير المخزون» */if(t=='ilog'&&syCan('inv'))t='inv';if(t=='sls'&&!syCan('sls')&&syCan('slog'))t='slog';if(!syCan(t)){toast('غير متاح لحسابك');return}/* v81: «إضافة طلب» = طلبات العملاء والنموذج مفتوح، و«إضافة فاتورة بيع» تفتح النموذج */if(t=='ordn'){t='ord';if(ordCan()){OD.ed={shop:'',note:'',L:[ordL0()]};setTimeout(()=>{const e=$('of_s');if(e)e.focus()},60)}}if(t=='sls'&&!SV.open&&!roNow()){SV.open=1;svPersist()}/* v73: «البنك» نفس الشاشة المدمجة، والحركات على البنك */if(t=='bnk'){BXK='bank';t='box'}const t0=tab,sm=t0!=t&&SEC_OF[t0]&&SEC_OF[t0]==SEC_OF[t]&&!secHub(SEC_OF[t]);if(t!=tab&&!nopush&&!PBK&&!sm){NVS.push(tab);if(NVS.length>30)NVS.shift()}if(t!=tab){po=0;QS='';vp='';DQ='';DP='all';DYD=''}tab=t;sel=null;if(t=='rpn'&&pt!='month'){pt='month';po=0}if(t!='inv')LI=null;if(t!='sti')LS=null;const c=SEC_OF[t];if(c)LSUB[c]=t;render();try{if(!nopush){if(sm)history.replaceState({t},'');else history.pushState({t},'')}window.scrollTo(0,0)}catch(e){}}
@@ -522,7 +523,7 @@ function kpiTog(k){const L=kpiSel();const i=L.indexOf(k);if(i>=0)L.splice(i,1);e
 /* v73: ترتيب بطاقات الرئيسية فقط (SC نفسه بلا تغيير): الطلبات ثم المخزون ثم إنشاء فاتورة بيع، والباقي بترتيبه */
 const HOME1=['ord','stk','inv'],homeOrd=L=>HOME1.map(i=>L.find(s=>s.id==i)).filter(Boolean).concat(L.filter(s=>!HOME1.includes(s.id)));
 function vHome(){const st=homeStats(),tl=sc=>`<button class="tl c-${sc.c}${sc.soon?' soon':''}" data-sec="${sc.id}" onclick="${sc.soon?"toast('يُضاف في التحديث القادم')":`go('${isHub(sc)?'h_'+sc.id:sc.subs[0][0]}')`}"><span class="ic">${IC(sc.ic)}</span><span>${sc.t}</span>${sc.soon?'<small class="mut">قريباً</small>':''}</button>`;
- const nb=noBal();return subBanner()+rejCard()+bkWarn()+pendCard()+sdCard()+(nb?'':`<button class="alt srch" onclick="go('fnd')">🔍 ابحث برقم فاتورة أو سند أو اسم أو مبلغ...</button>`)+`${kpiHtml(st)}<div class="hg">${homeOrd(SC.filter(s=>!s.nohome)).map(tl).join('')}</div>${syRoleBar()}${CPR}<small class="mut" style="display:block;text-align:center;margin:0 0 6px">الإصدار ${VER}</small>`}
+ const nb=noBal();return subBanner()+trBanner()+rejCard()+bkWarn()+pendCard()+sdCard()+(nb?'':`<button class="alt srch" onclick="go('fnd')">🔍 ابحث برقم فاتورة أو سند أو اسم أو مبلغ...</button>`)+`${kpiHtml(st)}<div class="hg">${homeOrd(SC.filter(s=>!s.nohome)).map(tl).join('')}</div>${syRoleBar()}${CPR}<small class="mut" style="display:block;text-align:center;margin:0 0 6px">الإصدار ${VER}</small>`}
 /* قوائم المستندات (سجل الفواتير المباشرة / فواتير البيع) */
 let DQ='',DP='all';
 const perR=p=>{if(p=='all')return null;if(p=='custom')return cR();const o=[pt,po];pt=p;po=0;const r=RNG();pt=o[0];po=o[1];return r};
@@ -696,6 +697,7 @@ function addLine(){const v=i=>parseFloat(nrm($(i).value)),t=$('item').value.trim
  ask(`الصنف «${esc(t)}» غير موجود في القائمة. إضافته كصنف جديد؟`,()=>{S.items.push({n:t,p:0,b:''});run(t)})}
 function saveInv(){const D=S.draft;if(!D.lines.length)return toast('أضف أصنافاً أولاً');if(!D.d)D.d=iso(new Date());if(!pinOk([D.d]))return;
  if(D.lines.some(r=>!(r.shop||'').trim()))return toast('يوجد سطر بدون عميل — اضغط ✎ وحدد العميل');
+ if(trNeed('sale',new Set(D.lines.map(r=>r.shop.trim())).size))return;
  const bt=Date.now(),inv=[],of={};let k=0;
  D.lines.forEach(r=>{const sh=r.shop.trim();let g=inv.find(x=>x.shop==sh);if(!g)inv.push(g={n:takeNo('i'),shop:sh,tot:0});g.tot+=r.q*r.s;
   S.sales.push({...r,id:uid(),inv:g.n,d:D.d,shop:sh,bt});if(!S.shops.includes(sh))S.shops.push(sh);
@@ -729,6 +731,7 @@ const sdOpen=()=>!!(S.sd&&(S.sd.ids||[]).length&&sdLines().length);
 function sdBase(D){const td=iso(new Date());return D.tm?new Date(D.d+'T'+D.tm).getTime():(D.d==td?Date.now():new Date(D.d+'T12:00').getTime())}
 // إدخال سطر واحد كدفعة (يُستخدم لـ «＋» ولأسطر النسخة القديمة)
 function stPut(r){const D=sdP(),base=sdBase(D);if(isNaN(base)){toast('تأكد من التاريخ والوقت');return null}
+ if(D.P[r.off]==null&&trNeed('buy',1))return null;
  const pi=D.P[r.off]!=null?D.P[r.off]:(D.P[r.off]=takeNo('p'));
  const b={id:uid(),no:takeNo('d'),d:D.d,t:base,item:r.item,off:r.off,q:r.q,b:r.b,pi,bt:Date.now(),x:0};if(r.pp)b.pp=1;if(r.pq)b.pq=1;
  S.stock.push(b);D.ids.push(b.id);if(!S.offs.includes(r.off))S.offs.push(r.off);
@@ -813,6 +816,7 @@ function saveS(id){const r=S.stock.find(x=>x.id==id);if(!r||r.x)return;if(roNow(
  if(!ch.length){$('m').style.display='none';return toast('لا تغيير')}
  if(lock&&!rs)return toast('اكتب سبب التعديل — السطر عليه مبيعات');
  if(!pinOk([r.d]))return;
+ if(off!=r.off&&D.ids.includes(r.id)&&D.P[off]==null&&trNeed('buy',1))return;
  const oq=r.q,ob=r.b,oo=r.off;r.item=item;r.q=nq;r.b=nb;if(pp)r.pp=1;else delete r.pp;if(pq)r.pq=1;else if(fin)delete r.pq;
  if(off!=oo){r.off=off;if(D.ids.includes(r.id))r.pi=D.P[off]!=null?D.P[off]:(D.P[off]=takeNo('p'));if(!S.offs.includes(off))S.offs.push(off)}
  // نفس منطق «وصول السعر»: سعر الشراء والمورد في مبيعات الدفعة يتبعان الدفعة حتى تبقى الأرصدة والأرباح متسقة
@@ -1008,6 +1012,7 @@ function svSave(){if(once('svSave',700))return;const p=svPlan(),shop=(SV.shop||$
  let pa=0;if(pm!='credit'){const x=String(SV.pa).trim();pa=x===''?p.tot:parseFloat(nrm(x));if(isNaN(pa)||pa<0)return toast('تأكد من المبلغ المدفوع');if(pa>p.tot+0.005)return toast('المدفوع أكبر من إجمالي الفاتورة')}
  if(!pinOk([d]))return;const w=[];if(!S.shops.includes(shop))w.push('العميل «'+esc(shop)+'» غير موجود في القائمة وسيُضاف كعميل جديد.');
  const ls=p.rows.filter(r=>r.s<r.b.b);if(ls.length)w.push('بعض الأسطر سعر بيعها أقل من الشراء (خسارة '+M(ls.reduce((a,r)=>a+r.q*(r.b.b-r.s),0))+').');if(p.rows.some(r=>d<r.b.d))w.push('تاريخ البيع قبل تاريخ دخول بعض الدفعات.');
+ if(trNeed('sale',1))return;
  const go=()=>{if(SV.dr){const i=S.dr.findIndex(x=>x.id==SV.dr);if(i>=0)S.dr.splice(i,1)}const n=takeNo('i');p.rows.forEach(r=>S.sales.push({id:uid(),inv:n,d,shop,off:r.b.off,item:r.b.item,q:r.q,b:r.b.b,s:r.s,bt:Date.now(),src:'stock',bid:r.b.id}));if(!S.shops.includes(shop))S.shops.push(shop);
   const pv=pa>0.005?mkV('q',shop,pa,pm,d,'سداد فاتورة '+ni(n),{si:n}):null;lg('add','بيع من المخزون · فاتورة '+ni(n)+' · '+shop+' · '+p.rows.length+' سطر · '+f(p.tot)+' ر.س');
   svReset();save();render();SDN={n,shop};
@@ -1193,6 +1198,7 @@ function doSell(id){const b=S.stock.find(x=>x.id==id);if(!b||b.x)return;const sh
  if(!shop)return toast('اكتب اسم العميل');if(!d)return toast('اختر التاريخ');if(!(q>0))return toast('اكتب العدد');if(q>r+0.0001)return toast('المتاح '+f(r)+' فقط');if(isNaN(s)||s<0)return toast('اكتب سعر البيع');
  let pa=0;if(pm!='credit'){const x=$('sl_pa').value.trim();pa=x===''?rd(q*s):num('sl_pa');if(isNaN(pa)||pa<0)return toast('تأكد من المبلغ المدفوع');if(pa>rd(q*s)+0.005)return toast('المدفوع أكبر من إجمالي الفاتورة')}
  if(!pinOk([d]))return;const w=[];if(!S.shops.includes(shop))w.push('العميل «'+esc(shop)+'» غير موجود في القائمة وسيُضاف كعميل جديد.');if(s<b.b)w.push('سعر البيع أقل من سعر الشراء: خسارة '+M((b.b-s)*q)+'.');if(d<b.d)w.push('تاريخ البيع ('+d+') قبل تاريخ دخول الدفعة ('+b.d+').');
+ if(trNeed('sale',1))return;
  const go=()=>{const n=takeNo('i'),sid=uid();S.sales.push({id:sid,inv:n,d,shop,off:b.off,item:b.item,q,b:b.b,s,bt:Date.now(),src:'stock',bid:b.id});if(!S.shops.includes(shop))S.shops.push(shop);const pv=pa>0.005?mkV('q',shop,pa,pm,d,'سداد فاتورة '+ni(n),{sid}):null;lg('add','بيع من المخزون · فاتورة '+ni(n)+' · '+shop+' · '+f(q*s)+' ر.س');save();render();SDN={n,shop};
   mBox(`<b>✓ تم البيع — فاتورة ${ni(n)}</b><div class="mut">${esc(shop)} · ${esc(b.item)} · ${f(q)} × ${f(s)} = ${M(q*s)}</div>${pv?`<div class="li"><span>سند ${vno(pv)} · ${pm=='bank'?'بنك':'كاش'}</span><b>${M(pa)}</b></div><div class="li"><span>المتبقي على العميل</span><b>${M(pv.r)}</b></div><button class="alt" onclick="pdfV(${pv.id})">📄 سند القبض</button>`:`<div class="mut" style="margin:4px 0">آجل — يُسجَّل السداد لاحقاً بسند قبض</div>`}<button onclick="pdfInv(SDN.n,'shop',SDN.shop,true)">📤 إرسال عبر واتساب</button><div class="row"><button class="alt" onclick="pdfInv(SDN.n,'shop',SDN.shop)">📄 PDF</button><button class="alt" onclick="$('m').style.display='none'">إغلاق</button></div>`)};
  if(w.length)return ask(w.join('<br>')+'<br>متابعة؟',go);go()}
@@ -1416,7 +1422,7 @@ function vVch(){const q=vk=='q',t=q?'shop':'off',rem=vp?acc(t,vp,'0','9').rem:0;
  <div class="row"><div><label>حرر بواسطة</label><input id="vb" value="${esc(S.me.name)}"></div><div><label>الجوال</label><input id="vph" value="${esc(S.me.ph)}"></div></div>
  <div class="row"><button class="alt" onclick="vIssue(1)">المتبقي كله</button><button onclick="vIssue()">إصدار السند</button></div></div>
  <h2>آخر السندات</h2><div class="card">${S.vch.length?S.vch.slice().reverse().slice(0,30).map(v=>`<div class="li" style="${v.x?'text-decoration:line-through;opacity:.5':''}"><div><b>${vno(v)}</b>${v.st?' <b>(تصفية)</b>':''} ${esc(v.w)}<small>${v.d} · ${hj(v.d)} · ${v.m=='bank'?'تحويل'+(v.ref?' '+esc(v.ref):''):'كاش'}</small></div><b>${M(v.a)}</b>${v.x?'':`<button class="sm alt" onclick="pdfV(${v.id})">📄 PDF</button>${v.auto||v.st?'':`<button class="sm alt" onclick="vEdit(${v.id})">✎</button>`}<button class="x" onclick="vCancel(${v.id})">×</button>`}</div>`).join(''):'ما فيه سندات بعد.'}</div>`}
-function vIssue(full){if(once('vIssue',700))return;const t=vk=='q'?'shop':'off';if(!vp)return toast('اختر الطرف');const r=acc(t,vp,'0','9').rem,a=full?r:parseFloat($('va').value);if(!(a>0))return toast('اكتب المبلغ');
+function vIssue(full){if(once('vIssue',700))return;const t=vk=='q'?'shop':'off';if(!vp)return toast('اختر الطرف');if(trNeed(vk=='q'?'vq':'vs',1))return;const r=acc(t,vp,'0','9').rem,a=full?r:parseFloat($('va').value);if(!(a>0))return toast('اكتب المبلغ');
  const go=()=>{if(!pinOk([$('vd').value||iso(new Date())]))return;S.me=Object.assign(S.me,{name:$('vb').value.trim(),ph:$('vph').value.trim()});const v={id:uid(),k:vk,no:takeNo(vk),d:$('vd').value||iso(new Date()),w:vp,a:Math.round(a*100)/100,m:$('vm').value,ref:$('vr').value.trim(),note:$('vn').value.trim(),by:S.me.name,ph:S.me.ph,r:Math.round((r-a)*100)/100};
   S.vch.push(v);lg('add','سند '+vno(v)+' · '+v.w+' · '+f(v.a)+' ر.س');save();render();toast('تم إصدار السند '+vno(v))},ex=a-Math.max(r,0);
  const aa=Math.round(a*100)/100,after=Math.round((r-aa)*100)/100;
@@ -1474,7 +1480,7 @@ function saveL(id){const r=S.sales.find(x=>x.id==id),q=parseFloat($('ed_q').valu
  if(!r||!shop||!(q>0)||isNaN(b)||isNaN(s)||!d)return toast('تأكد من القيم (العميل مطلوب)');
  if(r.bid){const bb=S.stock.find(x=>x.id==r.bid);if(bb&&q>remB(bb)+r.q+0.0001)return toast('المتاح في الدفعة '+f(remB(bb)+r.q))}
  if(!pinOk([r.d,d]))return;
- if(shop!=r.shop||d!=r.d){const e=S.sales.find(x=>x!==r&&x.shop==shop&&x.d==d&&!x.x&&x.bt==r.bt);r.inv=e?e.inv:takeNo('i')}
+ if(shop!=r.shop||d!=r.d){const e=S.sales.find(x=>x!==r&&x.shop==shop&&x.d==d&&!x.x&&x.bt==r.bt);if(!e&&trNeed('sale',1))return;r.inv=e?e.inv:takeNo('i')}
  const o0={...r};Object.assign(r,{q,b,s,d,shop,off});lg('edit','تعديل سطر · فاتورة '+ni(o0.inv)+' · '+r.item+': '+dif(o0,r,['shop','off','d','q','b','s']));if(!S.shops.includes(shop))S.shops.push(shop);if(off&&!S.offs.includes(off))S.offs.push(off);save();$('m').style.display='none';render();toast('تم التعديل ✓')}
 function addExp(){const t=$('xt').value.trim(),a=parseFloat($('xa').value),d=$('xd').value;if(!t)return toast('اكتب البند');if(!(a>0))return toast('اكتب المبلغ');if(!d)return toast('اختر التاريخ');if(!pinOk([d]))return;const xk=($('xm')&&$('xm').value=='bank')?'bank':'cash',go=()=>{S.exp.push({id:uid(),d,t,a:Math.round(a*100)/100,m:xk});lg('add','مصروف · '+t+' · '+f(a)+' ر.س');save();render();toast('تمت الإضافة')};bxOver(xk,a,go)}
 function cancelX(id){const x=S.exp.find(y=>y.id==id);if(!x||!pinOk([x.d]))return;ask('هل تريد تأكيد إلغاء المصروف «'+esc(x.t)+'»؟',()=>{x.x=1;lg('cancel','إلغاء مصروف · '+x.t+' '+f(x.a));save();render()})}
@@ -2005,7 +2011,7 @@ const syErr=e=>{if(!e)return'خطأ';if(e.offline)return'لا يوجد اتصا�
  if(c=='TJEXP')return SUBX;
  if(c=='TJPWD')return'غيّر كلمة المرور المؤقتة أولاً';
  if(c=='same_password')return'اختر كلمة مرور مختلفة عن السابقة';
- if(c=='TJLCK'||c=='TJWHY')return m;if(c=='42501'&&/[\u0600-\u06FF]/.test(m))return m;if(c=='42501'||e.st==403)return'لا تملك صلاحية هذه العملية';
+ if(c=='TJLCK'||c=='TJWHY'||c=='TJTRL')return m;if(c=='42501'&&/[\u0600-\u06FF]/.test(m))return m;if(c=='42501'||e.st==403)return'لا تملك صلاحية هذه العملية';
  return m};
 
 /* ---------- شاشات الدخول ---------- */
@@ -2309,11 +2315,14 @@ async function syPush(all,prog){if(!SY.on&&!all)return[];if(S._org&&S._org!==SY.
  try{
   let fx=0;OPT.forEach(([t,p])=>(oget(p)||[]).forEach(r=>{if(r&&r.id==null){r.id=uid();fx++}}));if(fx){SY.quiet=1;try{save()}finally{SY.quiet=0}}
   await syFix();
-  for(const [t,p] of OPT){const B=SY.base[t]=SY.base[t]||{},chg=[];(oget(p)||[]).forEach(r=>{if(hasTmp(t,r))return;const k=String(r.id),h=ch(r);if(B[k]!==h)chg.push({k,h,r})});
+  let trh=0,tru=0;for(const [t,p] of OPT){const B=SY.base[t]=SY.base[t]||{},chg=[];(oget(p)||[]).forEach(r=>{if(hasTmp(t,r)||trBad(t,r))return;const k=String(r.id),h=ch(r);if(B[k]!==h)chg.push({k,h,r})});
    for(let i=0;i<chg.length;i+=60){const b=chg.slice(i,i+60);
-    try{await sbq(`/rest/v1/${t}?on_conflict=org_id,app_id`,{m:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},b:b.map(x=>({org_id:SY.org,app_id:x.k,rec:x.r}))});b.forEach(x=>B[x.k]=x.h)}
-    catch(e){if(e.offline||e.exp)throw e;if(e.auth)throw e;if(t=='orders'&&ordMiss(e)){ordOff();break}for(const x of b){try{await sbq(`/rest/v1/${t}?on_conflict=org_id,app_id`,{m:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},b:[{org_id:SY.org,app_id:x.k,rec:x.r}]});B[x.k]=x.h}catch(e2){if(e2.offline||e2.exp)throw e2;rej.push({t,k:x.k,e:e2})}}}
+    try{await sbq(`/rest/v1/${t}?on_conflict=org_id,app_id`,{m:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},b:b.map(x=>({org_id:SY.org,app_id:x.k,rec:x.r}))});b.forEach(x=>B[x.k]=x.h);if(TRT0[t])tru=1}
+    catch(e){if(e.offline||e.exp)throw e;if(e.auth)throw e;if(t=='orders'&&ordMiss(e)){ordOff();break}for(const x of b){try{await sbq(`/rest/v1/${t}?on_conflict=org_id,app_id`,{m:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},b:[{org_id:SY.org,app_id:x.k,rec:x.r}]});B[x.k]=x.h;if(TRT0[t])tru=1}catch(e2){if(e2.offline||e2.exp)throw e2;if(e2.code=='TJTRL'){const L=trxLoad();L[t+':'+x.k]=1;trxSave(L);trh=1}else rej.push({t,k:x.k,e:e2})}}}
     n+=b.length;if(prog)prog(n)}}
+  // العدّاد بعد رفع مستندات جديدة (حتى لا يُحسب المرفوع على الجهاز وعلى الخادم معاً، أو لا يُحسب أبداً)
+  if(trh||(tru&&trOn()))await syMyTrial();
+  if(trh){toast('انتهت الحدود المجانية للتجربة: بعض المستندات محفوظة على الجهاز وتحتاج اشتراكاً لتُرفع');try{if(tab=='home')render()}catch(e){}}
   // القوائم
   const PB=SY.base.parties=SY.base.parties||{},cur=syPartList(),seen={},pch=[];
   cur.forEach(x=>{const k=x.kind+'|'+x.name,h=ch(x.rec);seen[k]=1;if(PB[k]!==h)pch.push({k,h,x})});
@@ -2458,14 +2467,57 @@ function subSet(j){const was=SY.exp;SY.sub=j&&typeof j=='object'&&!Array.isArray
  if(SY.sub&&SY.sub.now){const sk=Date.parse(SY.sub.now)-Date.now();if(!isNaN(sk))SY.subSk=sk}SY.subAt=Date.now();subCalc();
  try{localStorage.setItem(SUBK,JSON.stringify({org:SY.org,s:SY.sub,sk:SY.subSk||0}))}catch(e){}
  if(SY.on&&was!=SY.exp)subChanged()}
-function subLoad(){try{const x=JSON.parse(localStorage.getItem(SUBK));if(x&&x.org==SY.org){SY.sub=x.s||null;SY.subSk=+x.sk||0;subCalc()}}catch(e){}}
+function subLoad(){try{const x=JSON.parse(localStorage.getItem(SUBK));if(x&&x.org==SY.org){SY.sub=x.s||null;SY.subSk=+x.sk||0;subCalc()}}catch(e){}trLoad()}
 function subChanged(){syRole();const a=document.activeElement,busy=($('m')&&$('m').style.display=='flex')||($('cf')&&$('cf').style.display=='flex')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
  if(!syCan(tab))go('home',1);else if(!busy){try{render()}catch(e){}}
  if(SY.exp)toast(SUBX);else{toast('الاشتراك ساري ✓');setTimeout(syMark,300);setTimeout(syFill,600)}}
 // رفض الخادم بـ TJEXP والواجهة تظن الاشتراك سارياً: نعتبره منتهياً ونتحقق من الخادم في الدورة القادمة
 function subExp(){subSet(Object.assign({kind:null},SY.sub||{},{active:false,now:new Date(Date.now()+(SY.subSk||0)).toISOString()}));SY.subAt=0}
 async function syMySub(){if(SY.nsub||!SY.org)return;
- try{subSet(await sbq('/rest/v1/rpc/my_sub',{m:'POST',b:{o:SY.org}}))}catch(e){if(syMiss(e)){SY.nsub=1;subSet(null)}}}
+ try{subSet(await sbq('/rest/v1/rpc/my_sub',{m:'POST',b:{o:SY.org}}))}catch(e){if(syMiss(e)){SY.nsub=1;subSet(null)}}
+ await syMyTrial()}
+/* ===== v87: حدود وضع التجربة — 30 مستنداً من كل نوع (بيع، مشتريات، سند قبض، سند صرف) =====
+   الخادم هو الحكم (trial_guard برمز TJTRL)؛ هنا: العدّاد (my_trial) + المستندات الجديدة على الجهاز التي لم تُرفع بعد، والمنع قبل الإنشاء
+   برسالة وزر «اشترك الآن». السجل الذي يرفضه الخادم بـ TJTRL لا يُرجَع ولا يُحذف: يُعلَّم «يحتاج اشتراك» (tj_trx) ويُتخطى في الرفع
+   (لا يوقف باقي الطابور) حتى ينتهي وضع التجربة. خادم بلا v87 (SY.ntr) = بلا حدود كما كان. */
+const TRK='tj_trial',TRXK='tj_trx',TRN={sale:'فواتير البيع',buy:'فواتير المشتريات',vq:'سندات القبض',vs:'سندات الصرف'},TRN1={sale:'فاتورة بيع',buy:'فاتورة مشتريات',vq:'سند قبض',vs:'سند صرف'},TRS={sale:'بيع',buy:'شراء',vq:'قبض',vs:'صرف'},TRT={sale:'sales',buy:'stock',vq:'vouchers',vs:'vouchers'},TRT0={sales:1,stock:1,vouchers:1};
+function trLoad(){SY.tr=null;try{const x=JSON.parse(localStorage.getItem(TRK));if(x&&x.org==SY.org)SY.tr=x.t||null}catch(e){}}
+function trSet(j){const was=trOn();SY.tr=j&&typeof j=='object'&&!Array.isArray(j)&&typeof j.on=='boolean'?j:null;try{localStorage.setItem(TRK,JSON.stringify({org:SY.org,t:SY.tr}))}catch(e){}
+ if(was&&!trOn()){trxSave({});setTimeout(syMark,300)}}
+async function syMyTrial(){if(SY.ntr||!SY.org)return;try{trSet(await sbq('/rest/v1/rpc/my_trial',{m:'POST',b:{o:SY.org}}))}catch(e){if(syMiss(e)){SY.ntr=1;trSet(null)}}}
+const trOn=()=>!!(SY.on&&SY.tr&&SY.tr.on===true),trLim=()=>+(SY.tr&&SY.tr.lim)||30;
+const trxLoad=()=>{try{const x=JSON.parse(localStorage.getItem(TRXK));return x&&x.org==SY.org&&x.L&&typeof x.L=='object'?x.L:{}}catch(e){return{}}};
+function trxSave(L){try{localStorage.setItem(TRXK,JSON.stringify({org:SY.org,L}))}catch(e){}}
+const trBad=(t,r)=>trOn()&&!!trxLoad()[t+':'+r.id];
+const trLink=v=>!!(v.si||v.inv||v.pi||v.sid);
+// المستندات الجديدة على هذا الجهاز التي لم تصل الخادم بعد (نفس مفتاح الخادم: رقم الفاتورة، أو المعرّف)
+function trLocal(k){const B=SY.base||{},syn=(t,r)=>!!(B[t]&&B[t][String(r.id)]!=null),L=trxLoad(),bad=(t,r)=>!!L[t+':'+r.id];
+ if(k=='sale'||k=='buy'){const t=TRT[k],A=(k=='sale'?S.sales:S.stock)||[],key=k=='sale'?(r=>'i'+r.inv):(r=>r.pi!=null&&r.pi!==''?'p'+r.pi:'a'+r.id),on=new Set(A.filter(r=>syn(t,r)).map(key));
+  return new Set(A.filter(r=>!r.x&&!syn(t,r)&&!bad(t,r)&&!on.has(key(r))).map(key)).size}
+ const kk=k=='vq'?'q':'s';return(S.vch||[]).filter(v=>!v.x&&(v.k==kk||(kk=='q'&&v.k!='s'))&&!trLink(v)&&!syn('vouchers',v)&&!bad('vouchers',v)).length}
+const trUsed=k=>(+(SY.tr&&SY.tr[k])||0)+trLocal(k);
+// هل إنشاء n مستند جديد من النوع k يتجاوز الحد؟ إن نعم: الرسالة وزر «اشترك الآن»
+function trNeed(k,n){if(!trOn()||trUsed(k)+(n||1)<=trLim())return false;trAsk(k);return true}
+const trWaMsg=()=>'السلام عليكم، أريد الاشتراك في «التاجر الحر».\nالنسخة: '+VER+'\nالمنشأة: '+ctOrg()+'\nرقم المنشأة: '+ctId();
+const trWa=()=>'https://wa.me/966508436562?text='+encodeURIComponent(trWaMsg());
+const trBtn=id=>`<a class="btnl" id="${id}" href="${esc(trWa())}" target="_blank" rel="noopener">💬 اشترك الآن</a>`;
+function trAsk(k){mBox(`<div id="tr_blk"><b class="neg">انتهت ${TRN[k]} المجانية في التجربة (${trLim()})</b>
+ <p style="line-height:1.8;margin:8px 0">لا يمكن إنشاء ${TRN1[k]} جديدة حتى الاشتراك. بياناتك كلها محفوظة، ويمكنك العرض والتقارير والتصدير والطباعة والمشاركة وتعديل وحذف ما سجّلته.</p>
+ ${trBtn('tr_wa')}${SY.role=='owner'?`<button class="alt" style="width:100%;margin-top:8px" onclick="$('m').style.display='none';goU('ssub')">لدي كود اشتراك</button>`:'<small class="mut" style="display:block;margin-top:6px">أو تواصل مع مالك المنشأة.</small>'}
+ <button class="alt" style="width:100%;margin-top:8px" onclick="$('m').style.display='none'">إغلاق</button></div>`)}
+// من يرى تنبيه النفاد: المالك دائماً، وغيره فقط لنوع يستطيع إنشاءه
+const trMine=k=>{if(SY.role=='owner')return true;if(!pWrite()||SY.exp)return false;const sec=k=='sale'?'sales':k=='buy'?'stock':'vch';
+ return SY.pm?pcan(sec,'a'):SY.role=='dallal'&&sec!='vch'};
+// السجلات المرفوضة بـ TJTRL على هذا الجهاز: «يحتاج اشتراك»
+function trPend(){const L=trxLoad(),out=[];Object.keys(L).forEach(z=>{const[t,...a]=z.split(':'),id=a.join(':'),op=OPT.find(o=>o[0]==t),r=op?(oget(op[1])||[]).find(x=>String(x.id)==id):null;
+  if(!r||r.x)return;const d=t=='sales'?'فاتورة بيع '+ni(r.inv)+(r.shop?' · '+r.shop:''):t=='stock'?'فاتورة مشتريات '+(r.pi!=null?'م-'+r.pi:'')+(r.off?' · '+r.off:''):(r.k=='s'?'سند صرف':'سند قبض')+(r.w?' · '+r.w:'');if(!out.includes(d))out.push(d)});return out}
+function trBanner(){if(!trOn())return'';const own=SY.role=='owner',K=['sale','buy','vq','vs'],U={};K.forEach(k=>U[k]=trUsed(k));const lim=trLim(),full=K.filter(k=>U[k]>=lim),near=K.filter(k=>U[k]>=25&&U[k]<lim),P=trPend();
+ let h='';if(own)h+=`<div class="trc" id="tr_cnt">تجربة مجانية: ${K.map(k=>`<span class="${U[k]>=lim?'neg':U[k]>=25?'wrn':''}">${TRS[k]} ${Math.min(U[k],lim)}/${lim}</span>`).join(' · ')}</div>`;
+ const fm=full.filter(trMine);
+ if(fm.length)h+=`<div class="warn bn-r" id="tr_bn"><b class="neg">انتهت ${fm.map(k=>TRN[k]).join(' و')} المجانية في التجربة.</b> بياناتك محفوظة والعرض والتعديل والتصدير متاحة؛ إنشاء الجديد منها يحتاج اشتراكاً.${trBtn('tr_bwa')}</div>`;
+ else if(own&&near.length)h+=`<div class="warn bn-y" id="tr_bn">اقتربت حدود التجربة المجانية: ${near.map(k=>TRS[k]+' '+U[k]+'/'+lim).join(' · ')}.${trBtn('tr_bwa')}</div>`;
+ if(P.length)h+=`<div class="warn bn-r" id="tr_q"><b>يحتاج اشتراك</b> — ${P.length==1?'مستند محفوظ':P.length+' مستندات محفوظة'} على هذا الجهاز ولم يقبلها الخادم لانتهاء التجربة، وتُرفع تلقائياً بعد الاشتراك:<br>${P.slice(0,5).map(esc).join('<br>')}${P.length>5?'<br>…':''}</div>`;
+ return h}
 async function syPltChk(){try{SY.pa=(await sbq('/rest/v1/rpc/is_platform_admin',{m:'POST',b:{}}))===true?1:0}catch(e){SY.pa=0}}
 function subBanner(){if(!SY.on||!SY.sub)return'';const own=SY.role=='owner';
  if(SY.exp){const n=syPend();return`<div class="warn bn-r" id="sub_bn"><b class="neg">انتهى الاشتراك</b> — البرنامج الآن للعرض والتصدير فقط، وبياناتك كلها محفوظة ولا يُحذف منها شيء.${n?`<br>${n} عملية محفوظة على هذا الجهاز وستُرفع تلقائياً بعد التجديد.`:''}<br>${own?`<button class="sm" style="margin-top:6px" onclick="goU('ssub')">تجديد بكود</button>`:'تواصل مع مالك المنشأة لتجديد الاشتراك.'}</div>`}
@@ -2497,7 +2549,8 @@ function vPlt(){if(!SY.on||!SY.pa)return'<h1>لوحة المنصة</h1><div clas
 const pltSt=o=>!o.kind?'<b class="neg">بلا اشتراك</b>':o.kind=='lifetime'?'<b class="pos">دائم</b>':`<b class="${o.active?'pos':'neg'}">${esc(SKN[o.kind]||o.kind)} · ${o.active?'حتى':'انتهى'} <span dir="ltr">${esc(subDate(o.ends))}</span></b>`;
 async function pltLoad(){const g=$('pl_g'),c=$('pl_c');if(!g||!c)return;
  try{const [o,k]=await Promise.all([sbq('/rest/v1/rpc/plt_orgs',{m:'POST',b:{}}),sbq('/rest/v1/rpc/plt_codes',{m:'POST',b:{}})]);PLT.orgs=o||[];PLT.codes=k||[];if(!$('pl_g'))return;
-  $('pl_g').innerHTML=PLT.orgs.length?PLT.orgs.map((x,i)=>`<div class="li" style="align-items:center"><div><b>${esc(x.name)}</b><small dir="ltr" style="display:block;text-align:right">${esc(x.owners||'—')}</small><small class="mut" style="display:block">${+x.members||0} مستخدم · أُنشئت ${esc(subDate(x.created_at))}</small><small style="display:block">${pltSt(x)}</small></div><button class="alt sm" onclick="pltOrg(${i})">تعديل</button></div>`).join(''):'لا توجد منشآت';
+  PLT.tr={};try{(await sbq('/rest/v1/rpc/plt_trial_list',{m:'POST',b:{}})||[]).forEach(z=>PLT.tr[z.org_id]=z);PLT.ntr=0}catch(e){if(syMiss(e))PLT.ntr=1}if(!$('pl_g'))return;
+  $('pl_g').innerHTML=PLT.orgs.length?PLT.orgs.map((x,i)=>`<div class="li" style="align-items:center"><div><b>${esc(x.name)}</b><small dir="ltr" style="display:block;text-align:right">${esc(x.owners||'—')}</small><small class="mut" style="display:block">${+x.members||0} مستخدم · أُنشئت ${esc(subDate(x.created_at))}</small><small style="display:block">${pltSt(x)}</small>${pltTr(x.org_id)}</div><button class="alt sm" onclick="pltOrg(${i})">تعديل</button></div>`).join(''):'لا توجد منشآت';
   $('pl_c').innerHTML=PLT.codes.length?PLT.codes.map((x,i)=>`<div class="li" style="align-items:center"><div><b dir="ltr">TJ-····-····-${esc(x.hint)}</b> · ${esc(SKN[x.kind]||x.kind)}${x.note?`<small style="display:block">${esc(x.note)}</small>`:''}<small class="mut" style="display:block">${x.revoked_at?'<span class="neg">ملغى</span>':x.used_at?'مستخدم'+(x.org_name?' في «'+esc(x.org_name)+'»':'')+' · '+esc(subDate(x.used_at)):'<span class="pos">متاح</span>'} · أُنشئ ${esc(subDate(x.created_at))}</small></div>${!x.used_at&&!x.revoked_at?`<button class="x" title="إلغاء الكود" onclick="pltRevoke(${i})">×</button>`:''}</div>`).join(''):'لا توجد أكواد بعد'}
  catch(e){const t='<span class="neg">'+esc(syErr(e))+'</span>';if($('pl_g'))$('pl_g').innerHTML=t;if($('pl_c'))$('pl_c').innerHTML=t}}
 async function pltMake(){const k=$('pl_k').value,n=Math.floor(num('pl_n')),t=$('pl_t').value.trim(),b=$('pl_b'),x=$('pl_x');x.style.display='none';
@@ -2508,13 +2561,18 @@ async function pltMake(){const k=$('pl_k').value,n=Math.floor(num('pl_n')),t=$('
  catch(e){x.textContent=syErr(e);x.style.display='block'}finally{b.disabled=false}}
 function pltCopy(){const t=PLT.last.join('\n'),ok=()=>toast('تم النسخ ✓');try{navigator.clipboard.writeText(t).then(ok,()=>toast('حدد الأكواد وانسخها يدوياً'))}catch(e){toast('حدد الأكواد وانسخها يدوياً')}}
 function pltRevoke(i){const c=PLT.codes[i];if(!c)return;ask('هل تريد تأكيد إلغاء الكود …'+esc(c.hint)+'؟',async()=>{try{await sbq('/rest/v1/rpc/plt_revoke_code',{m:'POST',b:{cid:c.id}});toast('تم إلغاء الكود ✓')}catch(e){toast(syErr(e))}pltLoad()})}
-function pltOrg(i){const o=PLT.orgs[i];if(!o)return;
+const pltTr=o=>{const z=(PLT.tr||{})[o];if(!z||!z.trial)return'';return`<small class="ptr" style="display:block">🧪 تجربة: ${['sale','buy','vq','vs'].map(k=>`<span class="${+z[k]>=30?'neg':''}">${TRS[k]} ${+z[k]||0}/30</span>`).join(' · ')}</small>`};
+async function pltTrial(i,on){const o=PLT.orgs[i];if(!o)return;
+ ask(on?'تفعيل وضع التجربة لـ «'+esc(o.name)+'»؟ ستُحسب المستندات الجديدة فقط (30 من كل نوع)، والموجودة لا تُحسب ولا تُمنع من التعديل.':'إلغاء وضع التجربة عن «'+esc(o.name)+'»؟ تصبح بلا حدود (العدّادات تبقى محفوظة).',async()=>{
+  try{await sbq('/rest/v1/rpc/plt_trial_set',{m:'POST',b:{o:o.org_id,enable:!!on}});toast('تم ✓');if(o.org_id==SY.org)await syMyTrial()}catch(e){toast(syErr(e))}pltLoad()})}
+function pltOrg(i){const o=PLT.orgs[i];if(!o)return;const z=(PLT.tr||{})[o.org_id];
  mBox(`<b>اشتراك «${esc(o.name)}»</b><div class="mut" style="margin:6px 0">${pltSt(o)}</div>
  <label>تمديد بعدد أيام</label><div class="row" style="gap:6px"><input id="po_d" type="number" inputmode="numeric" min="1" max="3660" value="30"><button class="sm" onclick="pltSet(${i},'extend')">تمديد</button></div>
  <label>حتى تاريخ (نهاية اليوم بتوقيت الرياض)</label><div class="row" style="gap:6px"><input id="po_u" type="date"><button class="sm" onclick="pltSet(${i},'until')">تعيين</button></div>
  <div id="po_x" class="neg" style="display:none;margin:6px 0"></div>
  <button style="width:100%;margin-top:10px" onclick="pltSet(${i},'lifetime')">اجعله دائماً</button>
  <button style="width:100%;margin-top:8px;background:var(--neg);color:#fff" onclick="pltSet(${i},'stop')">إيقاف الآن (قراءة فقط)</button>
+ ${PLT.ntr?'':`<div style="border-top:1px solid var(--br);margin-top:12px;padding-top:8px" id="po_tr"><b>وضع التجربة</b>${z&&z.trial?pltTr(o.org_id)+`<button class="alt" id="po_trx" style="width:100%;margin-top:6px" onclick="pltTrial(${i},0)">إلغاء وضع التجربة (بلا حدود)</button>`:`<small class="mut" style="display:block">غير مفعّل — بلا حدود${z?' · المستخدم: بيع '+(+z.sale||0)+' · شراء '+(+z.buy||0)+' · قبض '+(+z.vq||0)+' · صرف '+(+z.vs||0):''}</small><button class="alt" id="po_tro" style="width:100%;margin-top:6px" onclick="pltTrial(${i},1)">تفعيل وضع التجربة</button>`}</div>`}
  <div style="border-top:1px solid var(--br);margin-top:12px;padding-top:8px"><b>المالكون</b><div id="po_ow" style="margin-top:6px">جاري التحميل...</div></div>
  <button class="alt" style="width:100%;margin-top:8px" onclick="$('m').style.display='none'">إغلاق</button>`);pltOwners(i)}
 /* v86: لوحة المنصة ← تغيير إيميل مالك (يدوياً لمن فقد بريده). الخادم: plt_org_owners (مدير المنصة فقط) ثم دالة tj-admin set_email

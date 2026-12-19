@@ -47,6 +47,10 @@ say "[SQL/v84] ناجح|الكل = $SQLR"; case "$SQLR" in *"|"*) a=${SQLR%%|*};
 bash tests/sql/run_v86.sh tj18 || FAIL=1
 SQLR=$($PS -d tj18 -At -c "select count(*) filter (where ok), count(*) from t.res" 2>&1)
 say "[SQL/v86] ناجح|الكل = $SQLR"; case "$SQLR" in *"|"*) a=${SQLR%%|*}; b=${SQLR##*|}; [ "$a" = "$b" ] && [ "$b" -gt 0 ] || FAIL=1;; *) FAIL=1;; esac
+# 1ي) اختبارات v87 (حدود وضع التجربة: 30 من كل نوع، بلا عدّ مزدوج، تراكمي، مشترك، القديمة والمدفوعة بلا حد، مفتاح مدير المنصة، الأرقام المؤقتة، التزامن بجلستين)
+bash tests/sql/run_v87.sh tj20 || FAIL=1
+SQLR=$($PS -d tj20 -At -c "select count(*) filter (where ok), count(*) from t.res" 2>&1)
+say "[SQL/v87] ناجح|الكل = $SQLR"; case "$SQLR" in *"|"*) a=${SQLR%%|*}; b=${SQLR##*|}; [ "$a" = "$b" ] && [ "$b" -gt 0 ] || FAIL=1;; *) FAIL=1;; esac
 # 2) بيئة الاختبار الكاملة (قاعدة + محاكي Supabase + خادم صفحات)
 $PS -d template1 -c 'drop database if exists tj2' -c 'create database tj2' >/dev/null
 for f in tests/sql/prelude.sql db/supabase_schema.sql db/supabase_patch_v67.sql db/supabase_patch_v68.sql; do $PS -d tj2 -f $f >/dev/null 2>&1; done
@@ -71,6 +75,9 @@ for f in tests/sql/prelude.sql db/supabase_schema.sql db/supabase_patch_v67.sql 
 # قاعدة ثامنة فيها v86 (tj19) لاختبار t86 على محاكي 54413 متصل بنسخة خامسة من دالة الخادم على 54412
 $PS -d template1 -c 'drop database if exists tj19' -c 'create database tj19' >/dev/null 2>&1
 for f in tests/sql/prelude.sql db/supabase_schema.sql db/supabase_patch_v67.sql db/supabase_patch_v68.sql db/supabase_patch_v69.sql db/supabase_patch_v70.sql db/supabase_patch_v71.sql db/supabase_patch_v74.sql db/supabase_patch_v78.sql db/supabase_patch_v84.sql db/supabase_patch_v86.sql; do $PS -d tj19 -f $f >/dev/null 2>&1 || { say "تعذر تطبيق $f على tj19"; FAIL=1; }; done
+# قاعدة تاسعة فيها v87 (tj23) لاختبار t87 على محاكي 54415
+$PS -d template1 -c 'drop database if exists tj23' -c 'create database tj23' >/dev/null 2>&1
+for f in tests/sql/prelude.sql db/supabase_schema.sql db/supabase_patch_v67.sql db/supabase_patch_v68.sql db/supabase_patch_v69.sql db/supabase_patch_v70.sql db/supabase_patch_v71.sql db/supabase_patch_v74.sql db/supabase_patch_v78.sql db/supabase_patch_v84.sql db/supabase_patch_v86.sql db/supabase_patch_v87.sql; do $PS -d tj23 -f $f >/dev/null 2>&1 || { say "تعذر تطبيق $f على tj23"; FAIL=1; }; done
 DENO=$(bash tests/setup_deno.sh) || { say "تعذر تجهيز Deno (لدالة الخادم)"; FAIL=1; }
 # مفتاح خدمة وهمي للاختبار فقط (ليس مفتاح Supabase حقيقياً)
 export MOCK_SERVICE_KEY=sb_mocksvc_test_only_not_a_secret
@@ -88,6 +95,7 @@ pkill -f "sbmock.py 5440" 2>/dev/null; pkill -f "sbmock.py 5441" 2>/dev/null; pk
 [ -n "$DENO" ] && (FN_PORT=54410 SUPABASE_URL=http://127.0.0.1:54411 TJ_SERVICE_KEY=$MOCK_SERVICE_KEY DENO_NO_UPDATE_CHECK=1 nohup "$DENO" run --allow-net --allow-env tests/mock/fn_serve.ts >/tmp/fn17.log 2>&1 &)
 (cd tests/mock && MOCK_FN_PORT=54412 nohup python3 sbmock.py 54413 tj19 >/tmp/sbmock19.log 2>&1 &)
 [ -n "$DENO" ] && (FN_PORT=54412 SUPABASE_URL=http://127.0.0.1:54413 TJ_SERVICE_KEY=$MOCK_SERVICE_KEY DENO_NO_UPDATE_CHECK=1 nohup "$DENO" run --allow-net --allow-env tests/mock/fn_serve.ts >/tmp/fn19.log 2>&1 &)
+(cd tests/mock && nohup python3 sbmock.py 54415 tj23 >/tmp/sbmock23.log 2>&1 &)
 (cd "$ROOT" && nohup python3 -m http.server 8099 >/tmp/http.log 2>&1 &); sleep 2
 cd tests
 run(){ n=$1; shift; out=$(timeout 600 "$@" 2>&1 | grep -v NOTICE | grep -v LOCATION); say "[$n] $(echo "$out" | tail -1 | cut -c1-200)"; echo "$out" > /tmp/test_$n.log; }
@@ -131,6 +139,8 @@ run t84 python3 t84.py; grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t84.log 
 run t85 python3 t85.py; grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t85.log || FAIL=1
 # v86: تغيير الإيميل (المالك برابطين، لوحة المنصة بدالة الخادم) — محاكي v86 على 54413 مع دالة الخادم 54412
 run t86 python3 t86.py; grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t86.log || FAIL=1
+# v87: حدود وضع التجربة (العدّاد، التنبيه، المنع، «يحتاج اشتراك»، الأدوار، لوحة المنصة، المدفوع، خادم v86) — محاكي v87 على 54415 + v86 على 54413
+run t87 python3 t87.py; grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t87.log || FAIL=1
 pkill -f "sbmock.py 5441";pkill -f "sbmock.py 5440"; pkill -f "fn_serve.ts"; pkill -f "http.server 8099"
 [ $FAIL = 0 ] && say "✅ كل الاختبارات الأساسية نجحت" || say "❌ فيه اختبار فشل — راجع /tmp/test_*.log"
 exit $FAIL
