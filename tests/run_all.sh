@@ -118,6 +118,8 @@ run t82 python3 t82.py; grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t82.log 
 run t83 python3 t83.py; grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t83.log || FAIL=1
 # v84: صلاحيات لكل مستخدم (بلا خادم + محاكي v84 على 54411 مع دالة الخادم 54410)
 run t84 python3 t84.py; grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t84.log || FAIL=1
+# v85: الطباعة وشكل المستندات (بلا خادم؛ مكتبتا PDF من npm عبر setup_pdflibs.sh بدل cdnjs، واللقطات في /tmp/tajer_shots85)
+run t85 python3 t85.py; grep -q "RESULT [0-9]* / [0-9]* \[\]" /tmp/test_t85.log || FAIL=1
 pkill -f "sbmock.py 5441";pkill -f "sbmock.py 5440"; pkill -f "fn_serve.ts"; pkill -f "http.server 8099"
 [ $FAIL = 0 ] && say "✅ كل الاختبارات الأساسية نجحت" || say "❌ فيه اختبار فشل — راجع /tmp/test_*.log"
 exit $FAIL
